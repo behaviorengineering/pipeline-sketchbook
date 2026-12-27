@@ -1,0 +1,8 @@
+id: kettle
+title: Boil water faster
+goal: Tea is ready in two minutes.
+summary: Made-up data for the tests.
+score_board: lid
+record: ..
+log: log.jsonl
+runs: runs.jsonl
