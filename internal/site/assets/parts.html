@@ -1,0 +1,16 @@
+{{define "head"}}<!doctype html>
+<html lang="en-AU" data-owner="personal">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.}}</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script src="page.js" defer></script>
+</head>
+<body><div id="band"></div><main>{{end}}
+{{define "foot"}}</main><button id="top" aria-label="Back to the top of the page" hidden>↑ Top</button></body></html>{{end}}
+{{define "key"}}<p class="key"><span><b class="v supported">✓</b> The idea worked</span><span><b class="v not-supported">✕</b> It did not</span><span><b class="v unclear">?</b> Unclear</span><span><b class="v start">•</b> Starting point</span><span><i class="up"></i> Went up</span><span><i class="down"></i> Went down</span><span><i class="flat"></i> No change</span><span>No line: a different test, so the two do not compare</span></p>{{end}}
+{{define "tally"}}<span class="tally">{{if .Supported}}<b class="v supported">✓</b> {{.Supported}} {{end}}{{if .NotSupported}}<b class="v not-supported">✕</b> {{.NotSupported}} {{end}}{{if .Unclear}}<b class="v unclear">?</b> {{.Unclear}}{{end}}</span>{{end}}
+{{define "vclass"}}{{if eq . "not supported"}}not-supported{{else}}{{.}}{{end}}{{end}}
+{{define "score"}}<div class="score"><span class="dots" aria-hidden="true">{{range .Dots}}<i{{if .}} class="on"{{end}}></i>{{end}}</span><p><strong>{{.Count.Got}} of {{.Count.Total}}</strong> {{.Hit}}, on the latest test: {{.Exp.Name}}, {{when .Exp}}</p></div>{{end}}

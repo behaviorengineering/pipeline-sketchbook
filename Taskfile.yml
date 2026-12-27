@@ -1,0 +1,47 @@
+version: "3"
+
+vars:
+  VERSION: '{{.VERSION | default "dev"}}'
+  BIN: bin/pipeline-sketchbook{{exeExt}}
+
+tasks:
+  default:
+    desc: List local-dev tasks
+    silent: true
+    cmds:
+      - go tool task --list
+
+  serve:
+    desc: Preview your sketchbook on this computer
+    cmds:
+      - go run ./cmd/pipeline-sketchbook serve {{.CLI_ARGS}}
+
+  build:
+    desc: Build the pipeline-sketchbook binary into bin/
+    cmds:
+      - go build -ldflags "-X github.com/behaviorengineering/pipeline-sketchbook/internal/cli.Version={{.VERSION}}" -o {{.BIN}} ./cmd/pipeline-sketchbook
+
+  test:
+    desc: Run the tests, and the page checks in Chrome when it is installed
+    cmds:
+      - go test ./...
+
+  format:
+    desc: Format with gofumpt
+    cmds:
+      - go tool gofumpt -w ./cmd ./internal ./pkg
+
+  lint:
+    desc: Run golangci-lint
+    cmds:
+      - go tool golangci-lint run --timeout 5m {{.CLI_ARGS}} ./cmd/... ./internal/... ./pkg/...
+
+  vet:
+    desc: Run go vet
+    cmds:
+      - go vet ./...
+
+  tidy:
+    desc: Tidy go.mod
+    cmds:
+      - go mod tidy

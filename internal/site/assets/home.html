@@ -1,0 +1,9 @@
+{{template "head" "Pipeline Sketchbook"}}
+<h1>What we are trying to get working</h1>
+<p>Each mission has one goal. Open one to see its boards, and what each experiment changed.</p>
+{{range .}}{{if .Mission}}
+<a class="mission" href="{{.Mission.ID}}.html"><h2>{{.Mission.Title}}</h2><p>{{.Mission.Goal}}</p>
+{{with .Score}}{{template "score" .}}{{end}}
+<p>{{len .Mission.Boards}} {{if eq (len .Mission.Boards) 1}}board{{else}}boards{{end}}. Ideas tested: {{template "tally" .Tally}}</p></a>
+{{else}}<section class="problem"><h2>A mission could not be read</h2><pre>{{.Problem}}</pre></section>{{end}}{{end}}
+{{template "foot"}}

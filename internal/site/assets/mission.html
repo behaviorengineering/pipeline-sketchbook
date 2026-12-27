@@ -1,0 +1,18 @@
+{{template "head" .Mission.Title}}
+<nav><a href="index.html">All missions</a><a href="{{.Mission.ID}}.timeline.html">Timeline</a></nav>
+<h1>{{.Mission.Title}}</h1>
+<p class="goal">{{.Mission.Goal}}</p>
+{{with .Score}}{{template "score" .}}{{end}}
+<p>{{.Mission.Summary}}</p>
+<h2>The route so far</h2>
+<p class="lead">Each box is one board, {{len .Mission.Boards}} in all. Read down: the line at the top of a box says what the board above taught us. The small chart runs left to right, one mark for each experiment, and higher is better.</p>
+{{template "key"}}
+<div class="scroll"><div class="map" style="width:{{.Map.Width}}px;height:{{.Map.Height}}px">
+<svg width="{{.Map.Width}}" height="{{.Map.Height}}" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>{{range .Map.Arrows}}<path class="arrow" d="{{.Path}}" marker-end="url(#tip)"/>{{end}}</svg>
+{{$m := .Mission}}{{range .Map.Cards}}<a class="card {{.Board.Status}}" href="{{$m.ID}}.board.{{.Board.ID}}.html" style="left:{{.X}}px;top:{{.Y}}px">
+{{range .Whys}}<span class="why">{{.}}</span>{{end}}<strong>{{.Board.Title}}</strong>
+{{with .Spark}}<svg class="spark" width="{{.Width}}" height="{{.Height}}" role="img" aria-label="{{.Hit}}, {{len .Points}} experiments">{{template "marks" .}}</svg>{{end}}
+<span class="end">{{if .Result}}{{.Result}}{{else}}Not started{{end}}{{if .Verdict.Tested}} {{template "tally" .Verdict}}{{end}}</span></a>
+{{end}}</div></div>
+{{template "foot"}}
+{{define "marks"}}{{if .PassLabel}}<line class="pass" x1="0" x2="{{.Width}}" y1="{{.PassY}}" y2="{{.PassY}}"/>{{end}}{{range .Lines}}<line class="step {{.Move}}{{if .Far}} far{{end}}" x1="{{.X1}}" y1="{{.Y1}}" x2="{{.X2}}" y2="{{.Y2}}"/>{{end}}{{range .Points}}<circle class="{{template "vclass" .Verdict}}" cx="{{.X}}" cy="{{.Y}}" r="6"><title>{{.Title}}</title></circle>{{end}}{{end}}
