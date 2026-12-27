@@ -38,11 +38,27 @@ go tool pipeline-sketchbook serve --source my-mission/boards
 
 Open http://127.0.0.1:8097, and reload after you save a board file. The preview answers only on your own computer.
 
-To leave out `--source`, list the folders in `~/.config/pipeline-sketchbook/config.yaml`, or in the file `PIPELINE_SKETCHBOOK_CONFIG` names:
+## Keep one homepage for all your sketchbooks
+
+List every folder of boards on your computer in `~/.config/pipeline-sketchbook/config.yaml`, or in the file `PIPELINE_SKETCHBOOK_CONFIG` names:
 
 ```yaml
 sources:
   - ~/work/my-mission/boards
+  - ~/work/another-repository/missions/its-mission/boards
+```
+
+While you work, run the live view. It opens on a homepage for every sketchbook in the list. Each reload reads the boards and the list again, so changes and new sketchbooks appear without a restart.
+
+```sh
+go tool pipeline-sketchbook serve
+```
+
+To keep or share a copy, build it. Without flags, `build` writes the same homepage into the `site` folder beside the config file. To share one mission, name its boards and a folder. The pages open from disk or from any static web host, and stay as they were when you built them.
+
+```sh
+go tool pipeline-sketchbook build
+go tool pipeline-sketchbook build --source my-mission/boards --out my-mission-pages
 ```
 
 ## Write a board
