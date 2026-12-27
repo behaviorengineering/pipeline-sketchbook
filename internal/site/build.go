@@ -30,12 +30,12 @@ func (s *Site) Build(dir string, dryRun bool) (Plan, error) {
 		return Plan{}, err
 	}
 	files := s.files(missions)
-	drawn := make(map[string][]byte, len(files))
+	drawn, err := drawAll(files)
+	if err != nil {
+		return Plan{}, errs.Wrap(err, errs.CodeInvalid, op, "some pages have problems")
+	}
 	var plan Plan
-	for name, f := range files {
-		if drawn[name], err = f.draw(); err != nil {
-			return Plan{}, errs.Wrap(err, errs.CodeInternal, op, "draw "+name)
-		}
+	for name := range files {
 		plan.Write = append(plan.Write, name)
 	}
 	slices.Sort(plan.Write)

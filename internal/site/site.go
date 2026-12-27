@@ -8,8 +8,6 @@ import (
 	"fmt"
 	"html/template"
 	"os"
-	"regexp"
-	"slices"
 	"strings"
 
 	"github.com/behaviorengineering/pipeline-sketchbook/internal/board"
@@ -85,7 +83,7 @@ func (s *Site) load() []loaded {
 func (s *Site) files(missions []loaded) map[string]file {
 	out := map[string]file{
 		index:       s.page("home.html", homeRows(missions)),
-		"style.css": asset("style.css", "text/css; charset=utf-8"),
+		"style.css": {kind: "text/css; charset=utf-8", draw: style},
 		"page.js":   asset("page.js", "text/javascript; charset=utf-8"),
 	}
 	for _, l := range missions {
@@ -108,15 +106,10 @@ func (s *Site) addMission(out map[string]file, l loaded) {
 		Mission *board.Mission
 		Days    []day
 		Way     trail
-	}{m, days(timeline(m)), wayTo(m, nil, "Timeline", "")})
+	}{m, days(timeline(m)), wayTo(m, nil, "Timeline")})
 	record := m.RecordDir(l.Source)
 	for _, b := range m.Boards {
-		out[m.ID+".board."+b.ID+".html"] = s.page("board.html", viewBoard(m, b))
-		if b.Table != "" {
-			name := evidenceDir + m.ID + "/" + b.Table
-			bar := s.page("tablebar", wayTo(m, b, "Full benchmark table", name))
-			out[name] = file{kind: htmlType, draw: func() ([]byte, error) { return readTable(record, b.Table, bar) }}
-		}
+		out[boardPage(m, b.ID)] = s.board(m, b, record)
 		for _, e := range b.Experiments {
 			for _, path := range e.Evidence {
 				// Always plain text, so a browser never runs what an experiment left behind.
@@ -126,34 +119,6 @@ func (s *Site) addMission(out map[string]file, l loaded) {
 			}
 		}
 	}
-}
-
-// lock stops a page from running a script or loading anything from elsewhere.
-const lock = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">`
-
-// bodyTag is where a page's visible part starts.
-var bodyTag = regexp.MustCompile(`<body[^>]*>`)
-
-// readTable reads a benchmark table with the lock ahead of everything in its head, and the way back on top.
-// With the lock inside it, the page is as harmless in a built folder as it is in the preview.
-func readTable(record, path string, bar file) ([]byte, error) {
-	data, err := readEvidence(record, path)
-	if err != nil {
-		return nil, err
-	}
-	before, after, ok := bytes.Cut(data, []byte("<head>"))
-	if !ok || bytes.Contains(bytes.ToLower(before), []byte("<script")) {
-		return nil, errs.New(errs.CodeInvalid, "site.readTable", path+" needs a <head> before any script")
-	}
-	at := bodyTag.FindIndex(after)
-	if at == nil {
-		return nil, errs.New(errs.CodeInvalid, "site.readTable", path+" needs a <body>")
-	}
-	way, err := bar.draw()
-	if err != nil {
-		return nil, err
-	}
-	return slices.Concat(before, []byte("<head>"+lock), after[:at[1]], way, after[at[1]:]), nil
 }
 
 // readEvidence never follows a link out of the record.
@@ -208,9 +173,14 @@ func homeRows(missions []loaded) []homeRow {
 // Totals counts what a sketchbook holds.
 type Totals struct{ Missions, Boards, Experiments int }
 
-// Check loads every source and returns every problem at once.
+// Check loads every source, draws every page and returns every problem at once.
 func (s *Site) Check() (Totals, error) {
-	return totals(s.load())
+	missions := s.load()
+	t, err := totals(missions)
+	if _, drawErr := drawAll(s.files(missions)); drawErr != nil {
+		return t, errs.Wrap(errors.Join(err, drawErr), errs.CodeInvalid, "site.Check", "some pages have problems")
+	}
+	return t, err
 }
 
 func totals(missions []loaded) (Totals, error) {

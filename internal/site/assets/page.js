@@ -16,20 +16,8 @@ window.checkRules = () => {
     if (own && el.tagName !== "TITLE") need(parseFloat(getComputedStyle(el).fontSize) >= 14, `text is 14px or more: ${el.textContent.trim().slice(0, 40)}`);
   }
   for (const c of all(".card")) need(c.scrollHeight <= c.clientHeight + 1 && c.scrollWidth <= c.clientWidth + 1, `a map card holds all its text: ${c.querySelector("strong").textContent}`);
-  for (const s of all("figure svg")) {
-    for (const t of s.querySelectorAll("text")) {
-      const a = t.getBoundingClientRect(), b = s.getBoundingClientRect();
-      need(a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1, `chart text stays inside its chart: ${t.textContent}`);
-    }
-    const labels = [...s.querySelectorAll(".value,.axis,.passlabel")].map((t) => [t.textContent, t.getBoundingClientRect()]);
-    labels.forEach(([n, a], i) => labels.slice(i + 1).forEach(([o, b]) => need(a.right <= b.left || b.right <= a.left || a.bottom <= b.top + 3 || b.bottom <= a.top + 3, `chart labels do not overlap: ${n} and ${o}`)));
-  }
-  for (const f of all("figure,table,.map")) need(document.querySelector(".lead"), "a lead sits above each chart and table");
-  const heads = all("thead th").slice(1);
-  for (const s of all("figure svg")) for (const c of s.querySelectorAll("circle")) {
-    const x = c.getBoundingClientRect(), mid = x.left + x.width / 2;
-    need(heads.some((h) => { const r = h.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - mid) < 3; }), "each mark sits over its experiment's column");
-  }
+  need(!document.querySelector("table") || document.querySelector(".answer").getBoundingClientRect().bottom <= document.querySelector("table").getBoundingClientRect().top, "a board says its answer before its table");
+  need(!document.querySelector(".map") || document.querySelector(".lead"), "a lead sits above the map");
   const way = all(".way li"), home = document.querySelector("a.mission,.problem");
   need(home || (way.length > 1 && way.every((l, i) => (i === way.length - 1 ? l.ariaCurrent === "page" : l.querySelector("a")))), "a breadcrumb leads from the front page to this one");
   const top = document.querySelector(".topline");

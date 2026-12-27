@@ -2,7 +2,6 @@ package site
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/behaviorengineering/pipeline-sketchbook/internal/board"
 )
@@ -25,17 +24,15 @@ type near struct {
 func boardPage(m *board.Mission, id string) string { return m.ID + ".board." + id + ".html" }
 
 // wayTo leads from the front page to a page of the mission, through the boards it sits inside.
-// The from path is the file the links are on, because a table sits in folders of its own.
-func wayTo(m *board.Mission, inside *board.Board, here, from string) trail {
+func wayTo(m *board.Mission, inside *board.Board, here string) trail {
 	var boards []*board.Board
 	for b := inside; b != nil && !slices.Contains(boards, b); b = m.Board(b.Parent) {
 		boards = append(boards, b)
 	}
 	slices.Reverse(boards)
-	base := strings.Repeat("../", strings.Count(from, "/"))
-	t := trail{Steps: []step{{"All missions", base + index}, {m.Title, base + m.ID + ".html"}}, Here: here}
+	t := trail{Steps: []step{{"All missions", index}, {m.Title, m.ID + ".html"}}, Here: here}
 	for _, b := range boards {
-		t.Steps = append(t.Steps, step{b.Title, base + boardPage(m, b.ID)})
+		t.Steps = append(t.Steps, step{b.Title, boardPage(m, b.ID)})
 	}
 	return t
 }

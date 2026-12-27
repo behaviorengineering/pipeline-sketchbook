@@ -1,42 +1,19 @@
 {{template "head" .Board.Title}}{{$m := .Mission}}{{$b := .Board}}
-<div class="topline">{{template "way" .Way}}<a href="{{$m.ID}}.timeline.html">Timeline</a></div>
+<div class="topline">{{template "way" .Way}}</div>
 <div class="beside"><div class="body"><h1>{{$b.Title}}</h1>
 <p class="goal">{{$b.Question}}</p>
-{{range .From}}<p class="from">Why we asked: {{.Why}} <a href="{{$m.ID}}.board.{{.Board.ID}}.html">{{.Board.Title}}</a></p>{{end}}
-{{if $b.Experiments}}
-<h2>What happened, left to right</h2>
-<p class="lead">{{.Lead}}</p>
-<p class="lesson"><strong>What it taught us:</strong> {{$b.Lesson}}</p>
-{{with $b.Table}}<p><a class="table" href="evidence/{{$m.ID}}/{{.}}">Open the full benchmark table</a></p>
-{{end}}{{template "key"}}
-<div class="scroll" tabindex="0" role="region" aria-label="Experiments, left to right">
-{{range .Charts}}<figure style="width:{{.Width}}px"><figcaption>{{.Hit}}</figcaption><svg width="{{.Width}}" height="{{.Height}}" role="img" aria-label="{{.Hit}}, by experiment">
-{{$w := .Width}}{{range .Grid}}<line class="grid" x1="{{labelWidth}}" x2="{{$w}}" y1="{{.Y}}" y2="{{.Y}}"/><text class="axis" x="{{labelWidth}}" dx="-10" dy="5" y="{{.Y}}">{{.Label}}</text>{{end}}
-{{if .PassLabel}}<line class="pass" x1="{{labelWidth}}" x2="{{.Width}}" y1="{{.PassY}}" y2="{{.PassY}}"/><text class="passlabel" x="{{labelWidth}}" dx="-54" y="{{.PassY}}" dy="5">{{.PassLabel}}</text>{{end}}
-{{range .Lines}}<line class="step {{.Move}}{{if .Far}} far{{end}}" x1="{{.X1}}" y1="{{.Y1}}" x2="{{.X2}}" y2="{{.Y2}}"/>{{end}}
-{{range .Points}}<g><title>{{.Title}}</title><circle class="{{template "vclass" .Verdict}}" cx="{{.X}}" cy="{{.Y}}" r="13"/><text class="glyph" x="{{.X}}" y="{{.Y}}" dy="5">{{.Mark}}</text><text class="value" x="{{.X}}" y="{{.LabelY}}">{{.Label}} ({{.Share}})</text></g>{{end}}
-</svg></figure>{{end}}
+{{if not $b.Experiments}}<p class="answer">No experiment has run on this board yet.</p>{{else}}{{template "answer" .}}
+{{with .Setup}}<p>Tested on: {{.}}.</p>{{end}}{{with $b.PassMark}}<p>Pass mark: {{.Percent}}%, set by {{.SetBy}}.</p>{{end}}
+<div class="scroll" tabindex="0" role="region" aria-label="Every version, side by side">
 <table style="width:{{.Width}}px"><colgroup><col style="width:{{labelWidth}}px">{{range $b.Experiments}}<col style="width:{{columnWidth}}px">{{end}}</colgroup>
-<thead><tr><th scope="col">Experiment</th>{{range $b.Experiments}}<th scope="col" id="{{.ID}}">{{.Name}}{{if eq .ID $b.Beat}} <span class="beat">the one to beat</span>{{end}}</th>{{end}}</tr></thead>
+<thead><tr><th scope="col">Result</th>{{range $b.Experiments}}<th scope="col" id="{{.ID}}">{{.Name}}{{if eq .ID $b.Beat}} <span class="beat">the one to beat</span>{{end}}</th>{{end}}</tr></thead>
 <tbody>
-<tr><th scope="row">What we thought</th>{{range $b.Experiments}}<td>{{if .Hypothesis}}{{.Hypothesis}}{{if eq .Written "after"}} <span class="after">Written down afterwards</span>{{end}}{{else}}Starting point{{end}}</td>{{end}}</tr>
-<tr><th scope="row">What we changed</th>{{range $b.Experiments}}<td>{{.Changed}}</td>{{end}}</tr>
-<tr><th scope="row">Tested on</th>{{range $b.Experiments}}<td>{{.Setup}}</td>{{end}}</tr>
-{{range .Rows}}{{$row := .}}<tr class="result"><th scope="row">{{.Measure.Hit}}</th>{{range .Cells}}<td>{{if .Count}}<strong>{{.Count.Got}} of {{.Count.Total}}</strong><span class="bar" aria-hidden="true"><i style="width:{{.Count.Percent}}%"></i></span>{{$row.Measure.Miss}}: {{.Rest.Got}} of {{.Rest.Total}}{{with .Change}}{{if .Text}}<span class="move {{.Move}}">{{.Text}}</span>{{end}}{{end}}{{else}}Not measured{{end}}</td>{{end}}</tr>
-{{end}}<tr><th scope="row">Did it work?</th>{{range $b.Experiments}}<td><b class="v {{template "vclass" .Verdict}}">{{mark .Verdict}}</b> {{if eq .Verdict "supported"}}Yes{{else if eq .Verdict "not supported"}}No{{else if eq .Verdict "unclear"}}Unclear{{else}}Starting point{{end}}</td>{{end}}</tr>
-<tr><th scope="row">What we learned</th>{{range $b.Experiments}}<td>{{.Learned}}</td>{{end}}</tr>
-<tr><th scope="row">What we decided</th>{{range $b.Experiments}}<td>{{or .Decision "Nothing recorded"}}</td>{{end}}</tr>
-<tr><th scope="row">When</th>{{range $b.Experiments}}<td>{{when .}}</td>{{end}}</tr>
+<tr><th scope="row">What changed</th>{{range $b.Experiments}}<td>{{.Changed}}</td>{{end}}</tr>
+{{if not .Setup}}<tr><th scope="row">Tested on</th>{{range $b.Experiments}}<td>{{.Setup}}</td>{{end}}</tr>
+{{end}}{{range .Rows}}<tr class="result"><th scope="row">{{.Measure.Hit}}</th>{{range .Cells}}<td>{{if .Count}}<strong>{{.Count.Got}} of {{.Count.Total}}</strong><span class="bar" aria-hidden="true"><i style="width:{{.Count.Percent}}%"></i></span>{{with .Change}}{{if .Text}}<span class="move {{.Move}}">{{.Text}}</span>{{end}}{{end}}{{else}}Not measured{{end}}</td>{{end}}</tr>
+{{end}}<tr><th scope="row">What we learned</th>{{range $b.Experiments}}<td>{{.Learned}}{{with .Decision}} <span class="decided">Decided: {{.}}</span>{{end}}</td>{{end}}</tr>
 <tr><th scope="row">Evidence</th>{{range $b.Experiments}}<td>{{range .Evidence}}<a class="file" href="evidence/{{$m.ID}}/{{.}}.txt">{{.}}</a>{{else}}Log only{{end}}</td>{{end}}</tr>
 </tbody></table></div>
-{{with $b.PassMark}}<p>Pass mark: {{.Percent}}%, set by {{.SetBy}}.</p>{{end}}
-<h2>What this can't tell us</h2><ul>{{range $b.Limits}}<li>{{.}}</li>{{end}}</ul>
-{{else}}<p class="lead">{{.Lead}}</p>{{end}}
-{{if .To}}<h2>Where it led</h2><ul>{{range .To}}<li>{{.Why}} <a href="{{$m.ID}}.board.{{.Board.ID}}.html">{{.Board.Title}}</a></li>{{end}}</ul>{{end}}
-{{if .Events}}<h2>The record behind it</h2><p class="lead">{{len .Events}} dated entries from the mission's own record, oldest first.</p><ol class="events">{{range .Events}}<li>{{template "event" .}}</li>{{end}}</ol>{{end}}
-</div>
-<nav class="near" aria-label="Boards nearby">
-<a class="up" href="{{.Near.Up.Href}}">↑ Up to {{.Near.Up.Name}}</a>
-<ul>{{$v := .}}{{range .Near.Boards}}<li>{{if eq .ID $b.ID}}<span aria-current="page">{{.Title}}</span>{{with $v.Children}}<ul>{{range .}}<li><a href="{{$m.ID}}.board.{{.ID}}.html">{{.Title}}</a></li>{{end}}</ul>{{end}}{{else}}<a href="{{$m.ID}}.board.{{.ID}}.html">{{.Title}}</a>{{end}}</li>{{end}}</ul></nav></div>
+<h2>What this can't tell us</h2><ul>{{range $b.Limits}}<li>{{.}}</li>{{end}}</ul>{{end}}
+</div>{{template "near" .}}</div>
 {{template "foot"}}
-{{define "event"}}<time>{{.At.Format "2 Jan"}} {{clock .Event}}</time><div><strong>{{.Title}}</strong>{{with .Note}}<p>{{.}}</p>{{end}}</div>{{end}}

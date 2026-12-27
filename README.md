@@ -14,7 +14,7 @@ go tool pipeline-sketchbook check --source my-mission/boards
 go tool pipeline-sketchbook build --source my-mission/boards --out sketchbook
 ```
 
-`check` lists every problem at once. `build` writes plain web pages that open from disk, and writes nothing while a board has a problem. Repeat `--source` for more missions.
+`check` draws every page and lists every problem at once, including a page with no breadcrumb back to the front page. `build` writes plain web pages that open from disk, and writes nothing while a board has a problem. Repeat `--source` for more missions.
 
 **The built folder is as private as your boards.** It holds your results and a copy of every evidence file the boards name. Keep it out of git, or publish it only where the people allowed to see the boards can see it.
 
@@ -68,7 +68,8 @@ Each mission keeps a `boards/` folder beside its own record, with a `mission.yam
 - Results are written `[right, total]`. The tool works out the shares, the misses and the changes.
 - `setup` says what an experiment was tested on. Two results are compared only when their setups match.
 - Dates come from the log entries and runs an experiment names. Use `when` only if it has neither.
-- `table` names a web page in the record that holds the full benchmark table, and the board links to it. Its scripts never run.
+- `table` names a web page in the record that holds the full benchmark table, and the board shows it. The page needs a `<head>`, an `<h1>` and a `<main>`, and its scripts never run.
+- `lesson` opens the board. Its first sentence is the answer, in bold, so it has to make sense alone.
 - `hypothesis_written` is `before` when it was written down before the run, and `after` when it was not.
 
 ## What it does not do

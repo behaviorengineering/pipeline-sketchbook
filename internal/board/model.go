@@ -107,9 +107,6 @@ type Count struct {
 // Percent is the share, rounded to a whole number.
 func (c Count) Percent() int { return (200*c.Got + c.Total) / (2 * c.Total) }
 
-// Rest is what was not right.
-func (c Count) Rest() Count { return Count{Got: c.Total - c.Got, Total: c.Total} }
-
 // Event is one dated entry in the mission's log.
 type Event struct {
 	ID       int

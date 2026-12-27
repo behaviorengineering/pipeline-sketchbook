@@ -29,7 +29,7 @@ func TestCommands(t *testing.T) {
 		"help lists serve":            {[]string{"help"}, 0, "serve"},
 		"unknown command":             {[]string{"nope"}, 2, "pipeline-sketchbook help"},
 		"check with no sources":       {[]string{check}, 1, source},
-		"check a good mission":        {[]string{check, source, kettle}, 0, "Experiments:  4"},
+		"check a good mission":        {[]string{check, source, kettle}, 0, "Experiments:  5"},
 		"build needs a folder":        {[]string{build, source, kettle}, 1, "--out"},
 		"build can only say":          {[]string{build, source, kettle, "--out", filepath.Join(t.TempDir(), "b"), "--dry-run"}, 0, "Would build"},
 		"check a missing folder":      {[]string{check, source, "nowhere"}, 1, "problems"},

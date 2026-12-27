@@ -15,4 +15,9 @@
 {{define "vclass"}}{{if eq . "not supported"}}not-supported{{else}}{{.}}{{end}}{{end}}
 {{define "score"}}<div class="score"><span class="dots" aria-hidden="true">{{range .Dots}}<i{{if .}} class="on"{{end}}></i>{{end}}</span><p><strong>{{.Count.Got}} of {{.Count.Total}}</strong> {{.Hit}}, on the latest test: {{.Exp.Name}}, {{when .Exp}}</p></div>{{end}}
 {{define "way"}}<nav class="way" aria-label="Where you are"><ol>{{range .Steps}}<li><a href="{{.Href}}">{{.Name}}</a></li>{{end}}<li aria-current="page">{{.Here}}</li></ol></nav>{{end}}
-{{define "tablebar"}}<nav aria-label="Where you are" style="max-width:2200px;margin:auto;padding:16px 20px 0;font-size:15px">{{range .Steps}}<a href="{{.Href}}" style="color:#1458ad">{{.Name}}</a> <span aria-hidden="true">›</span> {{end}}<span aria-current="page">{{.Here}}</span></nav>{{end}}
+{{define "near"}}{{$m := .Mission}}{{$b := .Board}}{{$v := .}}<nav class="near" aria-label="Boards nearby">
+<a class="up" href="{{.Near.Up.Href}}">↑ Up to {{.Near.Up.Name}}</a>
+<ul>{{range .Near.Boards}}<li>{{if eq .ID $b.ID}}<span aria-current="page">{{.Title}}</span>{{with $v.Children}}<ul>{{range .}}<li><a href="{{$m.ID}}.board.{{.ID}}.html">{{.Title}}</a></li>{{end}}</ul>{{end}}{{else}}<a href="{{$m.ID}}.board.{{.ID}}.html">{{.Title}}</a>{{end}}</li>{{end}}</ul></nav>{{end}}
+{{define "answer"}}<p class="answer"><strong>{{.First}}</strong>{{with .Rest}} {{.}}{{end}}</p>{{end}}
+{{define "tabletop"}}<div class="topline">{{template "way" .Way}}</div>{{template "near" .}}{{end}}
+{{define "tablefiles"}}{{$m := .Mission}}{{with .Files}}<h2>Evidence</h2><ul>{{range .}}<li><a href="evidence/{{$m.ID}}/{{.}}.txt">{{.}}</a></li>{{end}}</ul>{{end}}{{end}}
