@@ -68,6 +68,7 @@ Each mission keeps a `boards/` folder beside its own record, with a `mission.yam
 - Results are written `[right, total]`. The tool works out the shares, the misses and the changes.
 - `setup` says what an experiment was tested on. Two results are compared only when their setups match.
 - Dates come from the log entries and runs an experiment names. Use `when` only if it has neither.
+- `table` names a web page in the record that holds the full benchmark table, and the board links to it. Its scripts never run.
 - `hypothesis_written` is `before` when it was written down before the run, and `after` when it was not.
 
 ## What it does not do

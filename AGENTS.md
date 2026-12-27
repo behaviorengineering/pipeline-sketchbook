@@ -19,7 +19,8 @@ Run `go tool task format`, `lint`, `vet`, `test` and `build` before you say a ch
 - Violation: STOP, do not push. If it was pushed, tell the user what was exposed.
 
 **CONSTRAINT:** The tool MUST NOT share a sketchbook. `serve` MUST listen on `127.0.0.1` only, and pages MUST show only evidence that a board names.
-- Enforcement: `TestOnlyThisComputerAndOnlyNamedEvidence` passes.
+- MUST NOT let a script from the record run. Evidence is served as plain text, and a board's `table` page carries a policy that blocks scripts.
+- Enforcement: `TestOnlyThisComputerAndOnlyNamedEvidence` and `TestDrawnPages` pass.
 - Violation: STOP, restore the limit, run the test again.
 
 **CONSTRAINT:** `build` MUST remove only files it wrote itself, and MUST write nothing while a board has a problem.

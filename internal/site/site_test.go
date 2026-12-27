@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -56,8 +57,13 @@ func TestPagesSayWhatTheDataSays(t *testing.T) {
 	for path, wants := range map[string][]string{
 		"/":                      {"Boil water faster", "15 of 20"},
 		"/kettle.html":           {"The lid helps. Does size?", "Not started", "Latest: 15 of 20"},
-		"/kettle.board.lid.html": {"3 of 10", "Slow boils: 2 of 10", "5 more", "5 points down, against Lid on", "short of the pass mark of 90%", "Ideas tested: 3. Worked: 1. Did not: 1. Unclear: 1.", "Written down afterwards", "Keep the lid on"},
-		"/kettle.timeline.html":  {"Tried a bigger kettle", "Lid on or off: Lid on"},
+		"/kettle.board.lid.html": {"3 of 10", "Slow boils: 2 of 10", "5 more", "5 points down, against Lid on", "short of the pass mark of 90%", "Ideas tested: 3. Worked: 1. Did not: 1. Unclear: 1.", "Written down afterwards", "Keep the lid on", `href="evidence/kettle/evidence/lid-table.html"`, `<a class="up" href="kettle.html">`},
+		"/kettle.board.size.html": {
+			`<li><a href="kettle.board.lid.html">Lid on or off</a></li><li aria-current="page">Kettle size</li>`,
+			`<a class="up" href="kettle.board.lid.html">`, `<span aria-current="page">Kettle size</span>`,
+		},
+		"/evidence/kettle/evidence/lid-table.html": {`href="../../../kettle.board.lid.html"`, "Fast boils: 8 of 10"},
+		"/kettle.timeline.html":                    {"Tried a bigger kettle", "Lid on or off: Lid on"},
 	} {
 		code, body := get(t, srv.URL+path, "")
 		if code != http.StatusOK {
@@ -79,6 +85,8 @@ func TestOnlyThisComputerAndOnlyNamedEvidence(t *testing.T) {
 	}{
 		{"/", "evil.example", http.StatusForbidden},
 		{"/evidence/kettle/evidence/lid.md.txt", "", http.StatusOK},
+		{"/evidence/kettle/evidence/lid-table.html", "", http.StatusOK},
+		{"/evidence/kettle/evidence/lid.md", "", http.StatusNotFound},
 		{"/evidence/kettle/evidence/private.md.txt", "", http.StatusNotFound},
 		{"/evidence/kettle/%2e%2e/log.jsonl", "", http.StatusNotFound},
 		{"/kettle.board.none.html", "", http.StatusNotFound},
@@ -127,7 +135,7 @@ func TestBuildWritesWhatServeShows(t *testing.T) {
 	for _, name := range plan.Write {
 		page, _ := os.ReadFile(filepath.Join(dir, name)) //nolint:gosec // Read above.
 		for _, l := range links.FindAllStringSubmatch(string(page), -1) {
-			if l[1] != "data:," && !slices.Contains(plan.Write, l[1]) {
+			if l[1] != "data:," && !slices.Contains(plan.Write, path.Join(path.Dir(name), l[1])) {
 				t.Errorf("%s links to %s, which the build does not write", name, l[1])
 			}
 		}
@@ -196,6 +204,9 @@ func TestDrawnPages(t *testing.T) {
 			got, _, _ := strings.Cut(after, "</pre>")
 			t.Errorf("%s: %s", path, got)
 		}
+	}
+	if out := draw(t, chrome, srv.URL+"/evidence/kettle/evidence/lid-table.html"); !strings.Contains(out, "8 of 10") || strings.Contains(out, "<title>ran") {
+		t.Error("the benchmark table should show, and its script should not run")
 	}
 	// Prove the rules can fail, on a page with its style sheet taken away.
 	s, err := site.New([]string{"testdata/kettle/boards"})

@@ -138,7 +138,8 @@ func scoreOf(m *board.Mission) *score {
 type boardView struct {
 	Mission  *board.Mission
 	Board    *board.Board
-	Parent   *board.Board
+	Way      trail
+	Near     near
 	Children []*board.Board
 	From     []link
 	To       []link
@@ -185,7 +186,7 @@ const (
 
 func viewBoard(m *board.Mission, b *board.Board) boardView {
 	v := boardView{
-		Mission: m, Board: b, Parent: m.Board(b.Parent), Children: m.Children(b.ID), Tally: tallyOf(b),
+		Mission: m, Board: b, Way: wayTo(m, m.Board(b.Parent), b.Title, ""), Near: nearTo(m, b), Children: m.Children(b.ID), Tally: tallyOf(b),
 		Width: labelWidth + columnWidth*len(b.Experiments),
 	}
 	for _, other := range m.Boards {

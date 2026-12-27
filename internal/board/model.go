@@ -56,6 +56,7 @@ type Board struct {
 	Measures    []Measure     `yaml:"measures"`
 	Experiments []*Experiment `yaml:"experiments"`
 	Limits      []string      `yaml:"limits"`
+	Table       string        `yaml:"table"` // A web page inside the record that holds the full benchmark table.
 }
 
 // Link says which board a lesson led to, and why.

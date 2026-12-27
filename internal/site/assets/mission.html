@@ -1,5 +1,5 @@
 {{template "head" .Mission.Title}}
-<nav><a href="index.html">All missions</a><a href="{{.Mission.ID}}.timeline.html">Timeline</a></nav>
+<div class="topline">{{template "way" .Way}}<a href="{{.Mission.ID}}.timeline.html">Timeline</a></div>
 <h1>{{.Mission.Title}}</h1>
 <p class="goal">{{.Mission.Goal}}</p>
 {{with .Score}}{{template "score" .}}{{end}}

@@ -14,3 +14,5 @@
 {{define "tally"}}<span class="tally">{{if .Supported}}<b class="v supported">✓</b> {{.Supported}} {{end}}{{if .NotSupported}}<b class="v not-supported">✕</b> {{.NotSupported}} {{end}}{{if .Unclear}}<b class="v unclear">?</b> {{.Unclear}}{{end}}</span>{{end}}
 {{define "vclass"}}{{if eq . "not supported"}}not-supported{{else}}{{.}}{{end}}{{end}}
 {{define "score"}}<div class="score"><span class="dots" aria-hidden="true">{{range .Dots}}<i{{if .}} class="on"{{end}}></i>{{end}}</span><p><strong>{{.Count.Got}} of {{.Count.Total}}</strong> {{.Hit}}, on the latest test: {{.Exp.Name}}, {{when .Exp}}</p></div>{{end}}
+{{define "way"}}<nav class="way" aria-label="Where you are"><ol>{{range .Steps}}<li><a href="{{.Href}}">{{.Name}}</a></li>{{end}}<li aria-current="page">{{.Here}}</li></ol></nav>{{end}}
+{{define "tablebar"}}<nav aria-label="Where you are" style="max-width:2200px;margin:auto;padding:16px 20px 0;font-size:15px">{{range .Steps}}<a href="{{.Href}}" style="color:#1458ad">{{.Name}}</a> <span aria-hidden="true">›</span> {{end}}<span aria-current="page">{{.Here}}</span></nav>{{end}}

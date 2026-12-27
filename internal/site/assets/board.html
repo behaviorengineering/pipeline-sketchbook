@@ -1,13 +1,14 @@
 {{template "head" .Board.Title}}{{$m := .Mission}}{{$b := .Board}}
-<nav><a href="index.html">All missions</a><a href="{{$m.ID}}.html">{{$m.Title}}</a>{{with .Parent}}<a href="{{$m.ID}}.board.{{.ID}}.html">{{.Title}}</a>{{end}}<a href="{{$m.ID}}.timeline.html">Timeline</a></nav>
-<h1>{{$b.Title}}</h1>
+<div class="topline">{{template "way" .Way}}<a href="{{$m.ID}}.timeline.html">Timeline</a></div>
+<div class="beside"><div class="body"><h1>{{$b.Title}}</h1>
 <p class="goal">{{$b.Question}}</p>
 {{range .From}}<p class="from">Why we asked: {{.Why}} <a href="{{$m.ID}}.board.{{.Board.ID}}.html">{{.Board.Title}}</a></p>{{end}}
 {{if $b.Experiments}}
 <h2>What happened, left to right</h2>
 <p class="lead">{{.Lead}}</p>
 <p class="lesson"><strong>What it taught us:</strong> {{$b.Lesson}}</p>
-{{template "key"}}
+{{with $b.Table}}<p><a class="table" href="evidence/{{$m.ID}}/{{.}}">Open the full benchmark table</a></p>
+{{end}}{{template "key"}}
 <div class="scroll" tabindex="0" role="region" aria-label="Experiments, left to right">
 {{range .Charts}}<figure style="width:{{.Width}}px"><figcaption>{{.Hit}}</figcaption><svg width="{{.Width}}" height="{{.Height}}" role="img" aria-label="{{.Hit}}, by experiment">
 {{$w := .Width}}{{range .Grid}}<line class="grid" x1="{{labelWidth}}" x2="{{$w}}" y1="{{.Y}}" y2="{{.Y}}"/><text class="axis" x="{{labelWidth}}" dx="-10" dy="5" y="{{.Y}}">{{.Label}}</text>{{end}}
@@ -31,8 +32,11 @@
 {{with $b.PassMark}}<p>Pass mark: {{.Percent}}%, set by {{.SetBy}}.</p>{{end}}
 <h2>What this can't tell us</h2><ul>{{range $b.Limits}}<li>{{.}}</li>{{end}}</ul>
 {{else}}<p class="lead">{{.Lead}}</p>{{end}}
-{{if .Children}}<h2>Boards inside this one</h2><ul>{{range .Children}}<li><a href="{{$m.ID}}.board.{{.ID}}.html">{{.Title}}</a></li>{{end}}</ul>{{end}}
 {{if .To}}<h2>Where it led</h2><ul>{{range .To}}<li>{{.Why}} <a href="{{$m.ID}}.board.{{.Board.ID}}.html">{{.Board.Title}}</a></li>{{end}}</ul>{{end}}
 {{if .Events}}<h2>The record behind it</h2><p class="lead">{{len .Events}} dated entries from the mission's own record, oldest first.</p><ol class="events">{{range .Events}}<li>{{template "event" .}}</li>{{end}}</ol>{{end}}
+</div>
+<nav class="near" aria-label="Boards nearby">
+<a class="up" href="{{.Near.Up.Href}}">↑ Up to {{.Near.Up.Name}}</a>
+<ul>{{$v := .}}{{range .Near.Boards}}<li>{{if eq .ID $b.ID}}<span aria-current="page">{{.Title}}</span>{{with $v.Children}}<ul>{{range .}}<li><a href="{{$m.ID}}.board.{{.ID}}.html">{{.Title}}</a></li>{{end}}</ul>{{end}}{{else}}<a href="{{$m.ID}}.board.{{.ID}}.html">{{.Title}}</a>{{end}}</li>{{end}}</ul></nav></div>
 {{template "foot"}}
 {{define "event"}}<time>{{.At.Format "2 Jan"}} {{clock .Event}}</time><div><strong>{{.Title}}</strong>{{with .Note}}<p>{{.}}</p>{{end}}</div>{{end}}

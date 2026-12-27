@@ -30,6 +30,13 @@ window.checkRules = () => {
     const x = c.getBoundingClientRect(), mid = x.left + x.width / 2;
     need(heads.some((h) => { const r = h.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - mid) < 3; }), "each mark sits over its experiment's column");
   }
+  const way = all(".way li"), home = document.querySelector("a.mission,.problem");
+  need(home || (way.length > 1 && way.every((l, i) => (i === way.length - 1 ? l.ariaCurrent === "page" : l.querySelector("a")))), "a breadcrumb leads from the front page to this one");
+  const top = document.querySelector(".topline");
+  need(!top || all(".topline a, .way li").every((l) => l.getBoundingClientRect().bottom <= top.getBoundingClientRect().bottom + 1), "the breadcrumb's row holds all its links");
+  const body = document.querySelector(".body"), near = document.querySelector(".near");
+  need(!body || (near && near.querySelector(".up") && near.querySelectorAll("[aria-current]").length === 1), "a board lists its siblings, itself and the way up");
+  need(!body || !near || innerWidth <= 1000 || near.getBoundingClientRect().left >= body.getBoundingClientRect().right, "the list of siblings sits on the right");
   need(document.documentElement.scrollWidth <= innerWidth + 1, "the page itself does not scroll sideways");
   need(!document.body.textContent.includes("\u2014"), "no em dash");
   return failed;
