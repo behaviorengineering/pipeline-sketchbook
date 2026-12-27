@@ -8,31 +8,24 @@ import (
 
 // chart is one measure drawn left to right, one point per experiment.
 type chart struct {
-	Hit, Miss     string
+	Hit           string
 	Width, Height int
 	PassY         float64
 	PassLabel     string
 	Points        []point
 	Lines         []line
-	Grid          []gridLine
 }
 
 type point struct {
-	X, Y, LabelY float64
-	Label, Share string
-	Verdict      board.Verdict
-	Mark, Title  string
+	X, Y    float64
+	Verdict board.Verdict
+	Title   string
 }
 
 type line struct {
 	X1, Y1, X2, Y2 float64
 	Move           board.Move
 	Far            bool // Joins two experiments that do not sit side by side.
-}
-
-type gridLine struct {
-	Y     float64
-	Label string
 }
 
 // frame is the space a chart is drawn in.
@@ -46,12 +39,9 @@ func (f frame) y(c board.Count) float64 {
 
 func drawChart(b *board.Board, m board.Measure, pass *board.PassMark, f frame) chart {
 	c := chart{
-		Hit: m.Hit, Miss: m.Miss,
+		Hit:    m.Hit,
 		Width:  f.left + f.column*len(b.Experiments),
 		Height: f.top + f.plot + f.bottom,
-	}
-	for _, share := range []int{100, 50, 0} {
-		c.Grid = append(c.Grid, gridLine{Y: f.y(board.Count{Got: share, Total: 100}), Label: fmt.Sprintf("%d%%", share)})
 	}
 	if pass != nil {
 		c.PassY = f.y(board.Count{Got: pass.Percent, Total: 100})
@@ -64,11 +54,9 @@ func drawChart(b *board.Board, m board.Measure, pass *board.PassMark, f frame) c
 			continue
 		}
 		p := point{
-			X: x(i), Y: f.y(*r), Label: fmt.Sprintf("%d of %d", r.Got, r.Total), Share: fmt.Sprintf("%d%%", r.Percent()),
-			Verdict: e.Verdict, Mark: mark(e.Verdict),
+			X: x(i), Y: f.y(*r), Verdict: e.Verdict,
 			Title: fmt.Sprintf("%s: %d of %d %s", e.Name, r.Got, r.Total, m.Hit),
 		}
-		p.LabelY = p.Y - 20
 		c.Points = append(c.Points, p)
 		if ch := b.ChangeAt(i, m.ID); ch.From >= 0 {
 			c.Lines = append(c.Lines, line{

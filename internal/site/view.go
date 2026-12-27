@@ -3,6 +3,7 @@ package site
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/behaviorengineering/pipeline-sketchbook/internal/board"
@@ -134,25 +135,18 @@ func scoreOf(m *board.Mission) *score {
 	return s
 }
 
-// boardView is one board as a picture: a chart over a column for each experiment.
+// boardView is one board: its answer, then every version side by side.
 type boardView struct {
-	Mission  *board.Mission
-	Board    *board.Board
-	Parent   *board.Board
-	Children []*board.Board
-	From     []link
-	To       []link
-	Charts   []chart
-	Rows     []resultRow
-	Tally    tally
-	Lead     string
-	Events   []entry
-	Width    int
-}
-
-type link struct {
-	Board *board.Board
-	Why   string
+	Mission     *board.Mission
+	Board       *board.Board
+	Way         trail
+	Near        near
+	Children    []*board.Board
+	First, Rest string // The board's lesson, with its first sentence apart.
+	Setup       string // What every version was tested on, when it is the same for all.
+	Rows        []resultRow
+	Files       []string
+	Width       int
 }
 
 type resultRow struct {
@@ -162,7 +156,6 @@ type resultRow struct {
 
 type cell struct {
 	Count  *board.Count
-	Rest   *board.Count
 	Change board.Change
 }
 
@@ -177,39 +170,34 @@ type use struct {
 	Exp   *board.Experiment
 }
 
-// The sizes of a board's columns, shared by its charts and its table.
+// The sizes of a board's columns. Four versions fit beside the list of siblings on a laptop.
 const (
-	labelWidth  = 190
-	columnWidth = 262
+	labelWidth  = 160
+	columnWidth = 232
 )
 
 func viewBoard(m *board.Mission, b *board.Board) boardView {
 	v := boardView{
-		Mission: m, Board: b, Parent: m.Board(b.Parent), Children: m.Children(b.ID), Tally: tallyOf(b),
+		Mission: m, Board: b, Way: wayTo(m, m.Board(b.Parent), b.Title), Near: nearTo(m, b), Children: m.Children(b.ID),
 		Width: labelWidth + columnWidth*len(b.Experiments),
 	}
-	for _, other := range m.Boards {
-		for _, l := range other.LeadsTo {
-			if l.Board == b.ID {
-				v.From = append(v.From, link{other, l.Why})
-			}
-		}
+	v.First, v.Rest = b.Lesson, ""
+	if first, rest, ok := strings.Cut(b.Lesson, ". "); ok {
+		v.First, v.Rest = first+".", rest
 	}
-	for _, l := range b.LeadsTo {
-		v.To = append(v.To, link{m.Board(l.Board), l.Why})
-	}
-	for i, ms := range b.Measures {
-		pass := b.PassMark
-		if i > 0 {
-			pass = nil // The pass mark belongs to the first measure.
-		}
-		v.Charts = append(v.Charts, drawChart(b, ms, pass, frame{left: labelWidth, column: columnWidth, top: 44, plot: 130, bottom: 26}))
+	for _, ms := range b.Measures {
 		v.Rows = append(v.Rows, resultsOf(b, ms))
 	}
-	v.Lead = lead(b, v.Tally)
-	for _, en := range timeline(m) {
-		if slices.ContainsFunc(en.Uses, func(u use) bool { return u.Board == b }) {
-			v.Events = append(v.Events, en)
+	for i, e := range b.Experiments {
+		if i == 0 {
+			v.Setup = e.Setup
+		} else if v.Setup != e.Setup {
+			v.Setup = ""
+		}
+		for _, path := range e.Evidence {
+			if !slices.Contains(v.Files, path) {
+				v.Files = append(v.Files, path)
+			}
 		}
 	}
 	return v
@@ -218,33 +206,9 @@ func viewBoard(m *board.Mission, b *board.Board) boardView {
 func resultsOf(b *board.Board, ms board.Measure) resultRow {
 	row := resultRow{Measure: ms}
 	for i, e := range b.Experiments {
-		c := cell{Count: e.Results[ms.ID], Change: b.ChangeAt(i, ms.ID)}
-		if c.Count != nil {
-			rest := c.Count.Rest()
-			c.Rest = &rest
-		}
-		row.Cells = append(row.Cells, c)
+		row.Cells = append(row.Cells, cell{Count: e.Results[ms.ID], Change: b.ChangeAt(i, ms.ID)})
 	}
 	return row
-}
-
-// lead says the board's main result in one sentence, from the numbers.
-func lead(b *board.Board, t tally) string {
-	e := b.Latest()
-	if e == nil {
-		return "No experiment has run on this board yet."
-	}
-	ms := b.Measures[0]
-	now := e.Results[ms.ID]
-	s := fmt.Sprintf("%s: %d of %d on the latest test, “%s”.", ms.Hit, now.Got, now.Total, e.Name)
-	if b.PassMark != nil {
-		word := "short of"
-		if now.Got*100 >= b.PassMark.Percent*now.Total {
-			word = "over"
-		}
-		s += fmt.Sprintf(" That is %s the pass mark of %d%%.", word, b.PassMark.Percent)
-	}
-	return s + fmt.Sprintf(" Ideas tested: %d. Worked: %d. Did not: %d. Unclear: %d.", t.Tested(), t.Supported, t.NotSupported, t.Unclear)
 }
 
 // timeline pairs every dated event with the experiments that cite it.

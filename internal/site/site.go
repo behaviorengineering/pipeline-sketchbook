@@ -83,7 +83,7 @@ func (s *Site) load() []loaded {
 func (s *Site) files(missions []loaded) map[string]file {
 	out := map[string]file{
 		index:       s.page("home.html", homeRows(missions)),
-		"style.css": asset("style.css", "text/css; charset=utf-8"),
+		"style.css": {kind: "text/css; charset=utf-8", draw: style},
 		"page.js":   asset("page.js", "text/javascript; charset=utf-8"),
 	}
 	for _, l := range missions {
@@ -100,14 +100,16 @@ func (s *Site) addMission(out map[string]file, l loaded) {
 		Mission *board.Mission
 		Score   *score
 		Map     mapView
-	}{m, scoreOf(m), drawMap(m)})
+		Way     trail
+	}{m, scoreOf(m), drawMap(m), trail{Steps: []step{{"All missions", index}}, Here: m.Title}})
 	out[m.ID+".timeline.html"] = s.page("timeline.html", struct {
 		Mission *board.Mission
 		Days    []day
-	}{m, days(timeline(m))})
+		Way     trail
+	}{m, days(timeline(m)), wayTo(m, nil, "Timeline")})
 	record := m.RecordDir(l.Source)
 	for _, b := range m.Boards {
-		out[m.ID+".board."+b.ID+".html"] = s.page("board.html", viewBoard(m, b))
+		out[boardPage(m, b.ID)] = s.board(m, b, record)
 		for _, e := range b.Experiments {
 			for _, path := range e.Evidence {
 				// Always plain text, so a browser never runs what an experiment left behind.
@@ -171,9 +173,14 @@ func homeRows(missions []loaded) []homeRow {
 // Totals counts what a sketchbook holds.
 type Totals struct{ Missions, Boards, Experiments int }
 
-// Check loads every source and returns every problem at once.
+// Check loads every source, draws every page and returns every problem at once.
 func (s *Site) Check() (Totals, error) {
-	return totals(s.load())
+	missions := s.load()
+	t, err := totals(missions)
+	if _, drawErr := drawAll(s.files(missions)); drawErr != nil {
+		return t, errs.Wrap(errors.Join(err, drawErr), errs.CodeInvalid, "site.Check", "some pages have problems")
+	}
+	return t, err
 }
 
 func totals(missions []loaded) (Totals, error) {

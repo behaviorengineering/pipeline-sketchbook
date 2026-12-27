@@ -83,6 +83,8 @@ func TestLoadRefuses(t *testing.T) {
 		"evidence outside the record":  {lid, "evidence/lid.md", "../secret.md", "inside the record"},
 		"an id that is a path":         {lid, "id: lid", "id: ../lid", "small letters"},
 		"a misspelt field":             {lid, "lesson:", "leson:", "leson"},
+		"a table that is missing":      {"03-mug.yaml", "evidence/mug-table.html", "evidence/gone.html", "table is missing"},
+		"a table that is not a page":   {"03-mug.yaml", "evidence/mug-table.html", "log.jsonl", "ends in .html"},
 		"a link to nowhere":            {lid, "board: size", "board: sise", "names no board: sise"},
 		"boards that lead in a circle": {"02-size.yaml", "status: planned", "status: planned\nleads_to: [{board: lid, why: Round again}]", "lead in a circle"},
 	} {

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strings"
 )
 
 // name is what an id may look like, because ids become file names and links.
@@ -61,6 +62,10 @@ func (c *checker) board(b *Board) {
 	}
 	c.need(b.PassMark == nil || b.PassMark.Percent > 0 && b.PassMark.Percent <= 100 && b.PassMark.SetBy != "",
 		at("pass_mark needs a percent from 1 to 100 and who set it"))
+	if b.Table != "" {
+		c.need(strings.HasSuffix(b.Table, ".html"), at("table names a web page that ends in .html: "+b.Table))
+		c.inRecord("table", b.Table, at)
+	}
 	if b.Status == StatusPlanned {
 		return
 	}
@@ -98,17 +103,22 @@ func (c *checker) experiment(b *Board, e *Experiment, measures map[string]bool) 
 		c.need(r != nil && r.Total > 0 && r.Got >= 0 && r.Got <= r.Total, at("result "+id+" is not a count out of a total"))
 	}
 	for _, path := range e.Evidence {
-		if !filepath.IsLocal(path) {
-			c.need(false, at("evidence sits inside the record: "+path))
-			continue
-		}
-		f, err := os.OpenInRoot(c.record, path)
-		c.need(err == nil, at("evidence is missing, or links out of the record: "+path))
-		if err == nil {
-			_ = f.Close()
-		}
+		c.inRecord("evidence", path, at)
 	}
 	c.times(e, at)
+}
+
+// inRecord refuses a path that is missing or that leaves the record.
+func (c *checker) inRecord(what, path string, at func(string) string) {
+	if !filepath.IsLocal(path) {
+		c.need(false, at(what+" sits inside the record: "+path))
+		return
+	}
+	f, err := os.OpenInRoot(c.record, path)
+	c.need(err == nil, at(what+" is missing, or links out of the record: "+path))
+	if err == nil {
+		_ = f.Close()
+	}
 }
 
 // times dates an experiment from its own log entries and runs, so nobody types a date that the record contradicts.

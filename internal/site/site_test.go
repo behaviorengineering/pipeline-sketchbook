@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -16,6 +17,8 @@ import (
 
 	"github.com/behaviorengineering/pipeline-sketchbook/internal/site"
 )
+
+const boards = "testdata/kettle/boards"
 
 func start(t *testing.T, sources ...string) *httptest.Server {
 	t.Helper()
@@ -52,12 +55,20 @@ func get(t *testing.T, url, host string) (int, string) {
 }
 
 func TestPagesSayWhatTheDataSays(t *testing.T) {
-	srv := start(t, "testdata/kettle/boards")
+	srv := start(t, boards)
 	for path, wants := range map[string][]string{
 		"/":                      {"Boil water faster", "15 of 20"},
 		"/kettle.html":           {"The lid helps. Does size?", "Not started", "Latest: 15 of 20"},
-		"/kettle.board.lid.html": {"3 of 10", "Slow boils: 2 of 10", "5 more", "5 points down, against Lid on", "short of the pass mark of 90%", "Ideas tested: 3. Worked: 1. Did not: 1. Unclear: 1.", "Written down afterwards", "Keep the lid on"},
-		"/kettle.timeline.html":  {"Tried a bigger kettle", "Lid on or off: Lid on"},
+		"/kettle.board.lid.html": {"<strong>A lid helps.</strong>", "3 of 10", "5 more", "5 points down, against Lid on", "Pass mark: 90%", "Decided: Keep the lid on", `<a class="up" href="kettle.html">`},
+		"/kettle.board.size.html": {
+			`<li><a href="kettle.board.lid.html">Lid on or off</a></li><li aria-current="page">Kettle size</li>`,
+			`<a class="up" href="kettle.board.lid.html">`, `<span aria-current="page">Kettle size</span>`, `<a href="kettle.board.mug.html">Mug or cup</a>`,
+		},
+		"/kettle.board.mug.html": {
+			"<strong>A mug stays hot.</strong> It was hot", "<td>8 of 10</td>", "default-src 'none'", `<a class="up" href="kettle.board.lid.html">`,
+			`<span aria-current="page">Mug or cup</span>`, `href="evidence/kettle/evidence/lid.md.txt"`,
+		},
+		"/kettle.timeline.html": {"Tried a bigger kettle", "Lid on or off: Lid on"},
 	} {
 		code, body := get(t, srv.URL+path, "")
 		if code != http.StatusOK {
@@ -72,13 +83,15 @@ func TestPagesSayWhatTheDataSays(t *testing.T) {
 }
 
 func TestOnlyThisComputerAndOnlyNamedEvidence(t *testing.T) {
-	srv := start(t, "testdata/kettle/boards")
+	srv := start(t, boards)
 	for _, c := range []struct {
 		path, host string
 		want       int
 	}{
 		{"/", "evil.example", http.StatusForbidden},
 		{"/evidence/kettle/evidence/lid.md.txt", "", http.StatusOK},
+		{"/evidence/kettle/evidence/mug-table.html", "", http.StatusNotFound},
+		{"/evidence/kettle/evidence/lid.md", "", http.StatusNotFound},
 		{"/evidence/kettle/evidence/private.md.txt", "", http.StatusNotFound},
 		{"/evidence/kettle/%2e%2e/log.jsonl", "", http.StatusNotFound},
 		{"/kettle.board.none.html", "", http.StatusNotFound},
@@ -90,7 +103,7 @@ func TestOnlyThisComputerAndOnlyNamedEvidence(t *testing.T) {
 }
 
 func TestOneBrokenMissionDoesNotHideTheOthers(t *testing.T) {
-	srv := start(t, "testdata/none", "testdata/kettle/boards")
+	srv := start(t, "testdata/none", boards)
 	_, body := get(t, srv.URL+"/", "")
 	if !strings.Contains(body, "could not be read") || !strings.Contains(body, "Boil water faster") {
 		t.Error("the front page should show the problem and the good mission")
@@ -98,7 +111,7 @@ func TestOneBrokenMissionDoesNotHideTheOthers(t *testing.T) {
 }
 
 func TestBuildWritesWhatServeShows(t *testing.T) {
-	s, err := site.New([]string{"testdata/kettle/boards"})
+	s, err := site.New([]string{boards})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +126,7 @@ func TestBuildWritesWhatServeShows(t *testing.T) {
 	if _, err := s.Build(dir, false); err != nil {
 		t.Fatal(err)
 	}
-	srv := start(t, "testdata/kettle/boards")
+	srv := start(t, boards)
 	for _, name := range plan.Write {
 		onDisk, err := os.ReadFile(filepath.Join(dir, name)) //nolint:gosec // A test file.
 		if err != nil {
@@ -127,10 +140,46 @@ func TestBuildWritesWhatServeShows(t *testing.T) {
 	for _, name := range plan.Write {
 		page, _ := os.ReadFile(filepath.Join(dir, name)) //nolint:gosec // Read above.
 		for _, l := range links.FindAllStringSubmatch(string(page), -1) {
-			if l[1] != "data:," && !slices.Contains(plan.Write, l[1]) {
+			if l[1] != "data:," && !slices.Contains(plan.Write, path.Join(path.Dir(name), l[1])) {
 				t.Errorf("%s links to %s, which the build does not write", name, l[1])
 			}
 		}
+	}
+}
+
+// TestCheckRefusesAPageWithNoWayBack breaks a benchmark table so that its breadcrumb is lost or hidden.
+func TestCheckRefusesAPageWithNoWayBack(t *testing.T) {
+	good, err := site.New([]string{boards})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := good.Check(); err != nil {
+		t.Fatalf("a good sketchbook has problems: %v", err)
+	}
+	for name, c := range map[string]struct{ table, want string }{
+		"no title":                 {"<html><head></head><body><main><p>8 of 10</p></main></body></html>", "needs a <head>"},
+		"breadcrumb in a comment":  {"<html><head></head><body><!-- <h1></h1> --><main><h1>Mug</h1></main></body></html>", "has no breadcrumb"},
+		"breadcrumb in a template": {"<html><head></head><body><template><h1></h1></template><main><h1>Mug</h1></main></body></html>", "has no breadcrumb"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			src := t.TempDir()
+			if err := os.CopyFS(src, os.DirFS("testdata/kettle")); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(src, "evidence", "mug-table.html"), []byte(c.table), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			s, err := site.New([]string{filepath.Join(src, "boards")})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := s.Check(); err == nil || !strings.Contains(err.Error(), "kettle.board.mug.html") || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("check says %v, want the board and %q", err, c.want)
+			}
+			if _, err := s.Build(filepath.Join(t.TempDir(), "book"), false); err == nil {
+				t.Error("built a page with no way back")
+			}
+		})
 	}
 }
 
@@ -189,7 +238,7 @@ func TestDrawnPages(t *testing.T) {
 	if _, err := os.Stat(chrome); err != nil { //nolint:gosec // The tester picks the browser.
 		t.Skip("Chrome is not installed; set CHROME to its path")
 	}
-	srv := start(t, "testdata/kettle/boards")
+	srv := start(t, boards)
 	for _, path := range []string{"/", "/kettle.html", "/kettle.board.lid.html", "/kettle.board.size.html", "/kettle.timeline.html"} {
 		if out := draw(t, chrome, srv.URL+path); !strings.Contains(out, `<pre id="check">PASS`) {
 			_, after, _ := strings.Cut(out, `<pre id="check">`)
@@ -197,8 +246,11 @@ func TestDrawnPages(t *testing.T) {
 			t.Errorf("%s: %s", path, got)
 		}
 	}
+	if out := draw(t, chrome, srv.URL+"/kettle.board.mug.html"); !strings.Contains(out, "8 of 10") || strings.Contains(out, "<title>ran") {
+		t.Error("the benchmark table should show, and its script should not run")
+	}
 	// Prove the rules can fail, on a page with its style sheet taken away.
-	s, err := site.New([]string{"testdata/kettle/boards"})
+	s, err := site.New([]string{boards})
 	if err != nil {
 		t.Fatal(err)
 	}

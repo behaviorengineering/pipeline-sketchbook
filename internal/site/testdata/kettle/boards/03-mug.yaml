@@ -1,0 +1,11 @@
+id: mug
+title: Mug or cup
+question: Does a mug stay hot for longer?
+status: done
+parent: lid
+lesson: A mug stays hot. It was hot after ten minutes 8 times in 10.
+table: evidence/mug-table.html
+measures: [{id: hot, hit: Hot after ten minutes, miss: Cold by then}]
+experiments:
+  - {id: mug, name: Mug, changed: Starting point, setup: Kitchen, results: {hot: [8, 10]}, verdict: start, learned: Hot., when: "2026-03-06", evidence: [evidence/lid.md]}
+limits: [One kitchen.]

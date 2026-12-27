@@ -1,5 +1,5 @@
 {{template "head" "Timeline"}}{{$m := .Mission}}
-<nav><a href="index.html">All missions</a><a href="{{$m.ID}}.html">{{$m.Title}}</a></nav>
+<div class="topline">{{template "way" .Way}}</div>
 <h1>Timeline: {{$m.Title}}</h1>
 <p class="lead">Tests, decisions and changes of plan over {{len .Days}} days, oldest first. A linked entry is one that a board uses.</p>
 {{range .Days}}<h2>{{.Date}}</h2><ol class="events">{{range .Entries}}<li class="{{.Kind}}"><time>{{clock .Event}}</time><div><span class="kind">{{kindWord .Kind}}</span> <strong>{{.Title}}</strong>{{with .Note}}<p>{{.}}</p>{{end}}{{range .Uses}}<a class="use" href="{{$m.ID}}.board.{{.Board.ID}}.html#{{.Exp.ID}}"><b class="v {{template "vclass" .Exp.Verdict}}">{{mark .Exp.Verdict}}</b> {{.Board.Title}}: {{.Exp.Name}}</a>{{end}}</div></li>{{end}}</ol>{{end}}
