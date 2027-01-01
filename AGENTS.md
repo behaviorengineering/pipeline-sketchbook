@@ -40,6 +40,29 @@ Run `go tool task format`, `lint`, `vet`, `test` and `build` before you say a ch
 - Enforcement: `TestDrawnPages` passes on good pages and fails a broken one. Open any page with `#check` to see its result.
 - Violation: STOP, add the missing check in the same change as the rule.
 
+**CONSTRAINT:** A board's own table MUST show the newest version on the left, number every version from the oldest, and shade one version as the one to beat.
+- MUST compare each result with the one to beat, and name the number it is compared with. A result from a different test is compared with the last earlier one that shares its test.
+- MUST give each condition of a test, such as the model and the passes over each piece, its own row. A test that was run again MUST name the version it repeats, and MUST NOT read like a second pass over the same piece.
+- MUST show what each version cost, or say why no price is shown.
+- MUST draw a count as a tall upright bar as high as its share, with the count and the percentage under it, such as `9 of 12 (75%)`.
+- MUST show the same kind of table on boards that sit together, so a benchmark table never sits beside a plain one.
+- MUST NOT guess the version to beat from the scores. The board file names it in `beat`.
+- Enforcement: `check` refuses a board with no `beat`, no conditions or no price, with a plain table beside a benchmark table, with a benchmark table that leaves out its model, passes, price or version to beat, with a condition a version leaves out, with a change that says nothing changed, with a repeat that ran differently, or with its experiments out of date order; `checkRules()` checks the numbers, the order, the shading, the named comparison, the prices and the height of each bar; `TestLoadRefuses` and `TestPageRulesCanFail` pass.
+- Violation: STOP, name the version to beat in the board file, or fix `assets/board.html`, run `check` again.
+
 **CONSTRAINT:** Every page except the front page MUST have a breadcrumb above its title, and every board MUST list the boards beside it, a benchmark table included. MUST NOT hand a reader the table's own file from the record, because it has no way back; give the board's address.
 - Enforcement: `check` and `build` draw every page and refuse one with no way back; `TestCheckRefusesAPageWithNoWayBack` passes.
 - Violation: STOP, restore the way back in `internal/site/table.go` or the page's template, run `check` again.
+
+**CONSTRAINT:** The map MUST read as the train of thought: each branch keeps together, with air between branches, and the reader never loses the map.
+- MUST place a board over the boards it led to, with a wider gap wherever boards from two branches meet.
+- MUST let every page use the full width of the window, and run the map from one edge of it to the other with no margin. The first board sits in the middle when the page opens, and the branches spread left and right. A wider map scrolls sideways inside its own box. A map bigger than the window MUST show a mini map that frames the part on the screen and moves there on a click or a drag. MUST NOT put a `max-width` on `main`, on the map or on anything that holds the map.
+- MUST title a tested card with its short name and its outcome, never a question, and MUST keep the title about as quiet as the line above it.
+- MUST use the short name in every link to a board.
+- MUST draw each arrow so its head points the way its line runs, open a board in a new tab, and light the route to a board, with its story beside it, when a reader points at it. The page MUST stay lit while the pointer moves from one board to the next, so nothing flashes, and the story MUST keep its side of the window unless it would cover the board.
+- Enforcement: `TestTreeKeepsEachBranchTogether` and `TestDrawnPages` pass; `check` refuses a board with no `short` or no `outcome`; `checkRules()` checks the page width, the map from edge to edge, the first board in the middle, the mini map, the titles, the gaps, the tabs, the lit route, its story, and that neither flashes nor jumps.
+- Violation: STOP, fix `internal/site/tree.go`, `assets/style.css`, `assets/page.js` or `assets/mission.html`, run the tests again.
+
+CORRECT: `main{padding:24px 28px 80px}`, with the first board in the middle of the window.
+
+PROHIBITED: `main{max-width:1520px;margin:0 auto}`, or a map that opens at its left edge with the first board to one side.

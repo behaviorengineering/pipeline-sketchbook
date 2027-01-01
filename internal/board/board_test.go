@@ -12,6 +12,8 @@ import (
 const (
 	kettle = "../site/testdata/kettle"
 	lid    = "01-lid.yaml"
+	mug    = "03-mug.yaml"
+	boils  = "conditions: [Boils]\n"
 )
 
 // copyKettle makes a copy of the made-up mission with one piece of text changed.
@@ -43,17 +45,33 @@ func TestChangesCompareOnlyTheSameTest(t *testing.T) {
 	b := m.Board("lid")
 	want := []board.Change{
 		{From: -1},
-		{Move: board.MoveBetter, Text: "5 more", From: 0},
+		{Move: board.MoveBetter, Text: "5 more than version 1", From: 0},
 		{Move: board.MoveOffScale, Text: "a new test, so nothing earlier compares", From: -1},
-		{Move: board.MoveWorse, Text: "5 points down, against Lid on", From: 1}, // 15 of 20 is more boils, and a smaller share.
+		{Move: board.MoveWorse, Text: "5 points down from version 2", From: 1}, // 15 of 20 is more boils, and a smaller share.
 	}
 	for i, w := range want {
 		if got := b.ChangeAt(i, "fast"); got != w {
 			t.Errorf("experiment %d: got %+v, want %+v", i, got, w)
 		}
 	}
+	if got, want := b.AgainstBeat(0, "fast"), (board.Change{Move: board.MoveWorse, Text: "5 fewer than version 2", From: 1}); got != want {
+		t.Errorf("the oldest against the one to beat: got %+v, want %+v", got, want)
+	}
+	if got := b.AgainstBeat(1, "fast"); got.Text != "" {
+		t.Errorf("the one to beat is compared with %q", got.Text)
+	}
 	if got := b.Latest().ID; got != "again" {
 		t.Errorf("latest is %q", got)
+	}
+}
+
+func TestARepeatNamesTheVersionItRunsAgain(t *testing.T) {
+	m, err := board.Load(copyKettle(t, lid, "changed: Put the lid on.", "repeats: off"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := m.Board("lid").ChangedAt(1), "Version 1 run again, with nothing changed, to see if its result holds"; got != want {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }
 
@@ -82,10 +100,29 @@ func TestLoadRefuses(t *testing.T) {
 		"a typed date over the log":    {lid, "log: [1]", "log: [1], when: 2026-01-01", "drop the when"},
 		"evidence outside the record":  {lid, "evidence/lid.md", "../secret.md", "inside the record"},
 		"an id that is a path":         {lid, "id: lid", "id: ../lid", "small letters"},
+		"a condition left out":         {lid, "conditions: {Boils: 4 in one day}, ", "", "does not say its condition: Boils"},
+		"a condition nobody asked":     {lid, boils, "", "a condition the board doesn't name: Boils"},
+		"nothing to beat":              {lid, "beat: on\n", "", "needs beat"},
+		"the newest version first":     {lid, `when: "2026-03-05"`, `when: "2026-01-01"`, "put the oldest first"},
+		"no conditions":                {lid, boils, "conditions: []\n", "needs conditions"},
+		"a model with no passes":       {lid, boils, "conditions: [Boils, Model]\n", "Passes over each piece too"},
+		"a change that says nothing":   {lid, "Ran it twice as often.", "Nothing. The same again.", "says nothing changed"},
+		"a repeat of another setup":    {lid, "changed: Ran it twice as often.", "repeats: big", "its setup or conditions differ"},
+		"a repeat of a later version":  {lid, "changed: Put the lid on.", "repeats: again", "names no earlier experiment"},
+		"a repeat that changed":        {lid, "changed: Put the lid on.", "changed: Put the lid on., repeats: off", "both changed and repeats"},
+		"no price":                     {lid, "price: Power for one boil\n", "", "gives no price"},
+		"a version with no price":      {lid, "price: US$0.05, ", "", "prices 3 of its 4 experiments"},
+		"a price and a reason":         {lid, "price: Power for one boil", "no_price: Not metered", "Keep one"},
+		"a plain table beside one":     {lid, "status: done\n", "status: done\nparent: mug\n", "shows a plain table, but mug beside it"},
+		"a table that says too little": {mug, "limits: [One kitchen.]", "  - {id: cup, name: Cup, hypothesis: It holds., hypothesis_written: after, changed: A cup., setup: Kitchen, results: {hot: [5, 10]}, verdict: supported, learned: Cooler., when: \"2026-03-07\"}\nlimits: [One kitchen.]", "does not say the price"},
+		"no short name":                {lid, "short: Lid\n", "", "needs short"},
+		"no outcome":                   {lid, "outcome: A lid boils it faster\n", "", "needs outcome"},
+		"an outcome that asks":         {lid, "A lid boils it faster", "Does a lid help?", "not a question"},
 		"a misspelt field":             {lid, "lesson:", "leson:", "leson"},
-		"a table that is missing":      {"03-mug.yaml", "evidence/mug-table.html", "evidence/gone.html", "table is missing"},
-		"a table that is not a page":   {"03-mug.yaml", "evidence/mug-table.html", "log.jsonl", "ends in .html"},
+		"a table that is missing":      {mug, "evidence/mug-table.html", "evidence/gone.html", "table is missing"},
+		"a table that is not a page":   {mug, "evidence/mug-table.html", "log.jsonl", "ends in .html"},
 		"a link to nowhere":            {lid, "board: size", "board: sise", "names no board: sise"},
+		"a parent with no arrow":       {lid, `{board: mug, why: "The water boils. Does it stay hot?"}, `, "", "its parent does not lead to it"},
 		"boards that lead in a circle": {"02-size.yaml", "status: planned", "status: planned\nleads_to: [{board: lid, why: Round again}]", "lead in a circle"},
 	} {
 		t.Run(name, func(t *testing.T) {

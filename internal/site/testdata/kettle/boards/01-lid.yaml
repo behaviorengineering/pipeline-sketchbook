@@ -1,15 +1,19 @@
 id: lid
 title: Lid on or off
+short: Lid
+outcome: A lid boils it faster
 question: Does a lid help?
 status: done
 lesson: A lid helps.
-leads_to: [{board: size, why: "The lid helps. Does size?"}]
+leads_to: [{board: size, why: "The lid helps. Does size?"}, {board: mug, why: "The water boils. Does it stay hot?"}, {board: colour, why: "Next in line."}]
 pass_mark: {percent: 90, set_by: "the test"}
 measures: [{id: fast, hit: Fast boils, miss: Slow boils}]
 beat: on
+conditions: [Boils]
+price: Power for one boil
 experiments:
-  - {id: off, name: Lid off, changed: Starting point, setup: Small kettle, results: {fast: [3, 10]}, verdict: start, learned: Slow., log: [1]}
-  - {id: on, name: Lid on, hypothesis: A lid keeps the heat in., hypothesis_written: before, changed: Put the lid on., setup: Small kettle, results: {fast: [8, 10]}, verdict: supported, learned: Faster., decision: Keep the lid on., log: [2, 3], runs: [lid-on-r1], evidence: [evidence/lid.md]}
-  - {id: big, name: Bigger kettle, hypothesis: It holds for a big kettle., hypothesis_written: after, changed: A bigger kettle., setup: Big kettle, results: {fast: [2, 4]}, verdict: unclear, learned: Too few., log: [4]}
-  - {id: again, name: Small again, hypothesis: It repeats., hypothesis_written: after, changed: Ran it twice as often., setup: Small kettle, results: {fast: [15, 20]}, verdict: not supported, learned: A little slower., when: "2026-03-05"}
+  - {id: off, name: Lid off, changed: Starting point, setup: Small kettle, conditions: {Boils: 10 in one day}, price: US$0.02, results: {fast: [3, 10]}, verdict: start, learned: Slow., log: [1]}
+  - {id: on, name: Lid on, hypothesis: A lid keeps the heat in., hypothesis_written: before, changed: Put the lid on., setup: Small kettle, conditions: {Boils: 10 in one day}, price: US$0.02, results: {fast: [8, 10]}, verdict: supported, learned: Faster., decision: Keep the lid on., log: [2, 3], runs: [lid-on-r1], evidence: [evidence/lid.md]}
+  - {id: big, name: Bigger kettle, hypothesis: It holds for a big kettle., hypothesis_written: after, changed: A bigger kettle., setup: Big kettle, conditions: {Boils: 4 in one day}, price: US$0.05, results: {fast: [2, 4]}, verdict: unclear, learned: Too few., log: [4]}
+  - {id: again, name: Small again, hypothesis: It repeats., hypothesis_written: after, changed: Ran it twice as often., setup: Small kettle, conditions: {Boils: 20 in one day}, price: US$0.02, results: {fast: [15, 20]}, verdict: not supported, learned: A little slower., when: "2026-03-05"}
 limits: [Timed by hand.]

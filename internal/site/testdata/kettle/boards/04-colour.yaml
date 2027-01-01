@@ -1,0 +1,6 @@
+id: colour
+title: Kettle colour
+short: Colour
+question: Does a black kettle boil faster?
+status: planned
+parent: lid

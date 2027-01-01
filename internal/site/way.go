@@ -32,7 +32,7 @@ func wayTo(m *board.Mission, inside *board.Board, here string) trail {
 	slices.Reverse(boards)
 	t := trail{Steps: []step{{"All missions", index}, {m.Title, m.ID + ".html"}}, Here: here}
 	for _, b := range boards {
-		t.Steps = append(t.Steps, step{b.Title, boardPage(m, b.ID)})
+		t.Steps = append(t.Steps, step{b.Short, boardPage(m, b.ID)})
 	}
 	return t
 }
@@ -40,7 +40,7 @@ func wayTo(m *board.Mission, inside *board.Board, here string) trail {
 func nearTo(m *board.Mission, b *board.Board) near {
 	n := near{Up: step{"the map of all boards", m.ID + ".html"}, Boards: m.Children(b.Parent)}
 	if p := m.Board(b.Parent); p != nil {
-		n.Up = step{p.Title, boardPage(m, p.ID)}
+		n.Up = step{p.Short, boardPage(m, p.ID)}
 	}
 	return n
 }

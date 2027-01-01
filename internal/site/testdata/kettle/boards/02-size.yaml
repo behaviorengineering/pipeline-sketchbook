@@ -1,5 +1,6 @@
 id: size
 title: Kettle size
+short: Size
 question: Does size matter?
 status: planned
 parent: lid
