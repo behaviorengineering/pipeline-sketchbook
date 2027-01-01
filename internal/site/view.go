@@ -14,11 +14,13 @@ const (
 	cardWidth  = 244
 	cardHeight = 324
 	gapAcross  = 20
+	gapBranch  = 64 // Between boards that came from different ones, so each branch reads as its own.
 	gapDown    = 54
 )
 
 type mapView struct {
 	Width, Height int
+	Left, Right   int // How far the map reaches on each side of where it starts.
 	Cards         []card
 	Arrows        []arrow
 }
@@ -26,13 +28,15 @@ type mapView struct {
 type card struct {
 	Board   *board.Board
 	X, Y    int
+	Above   string // The board this one is drawn under.
 	Whys    []string
 	Spark   *chart
 	Result  string
+	Answer  string // The first sentence of the lesson, for the story of the route.
 	Verdict tally
 }
 
-type arrow struct{ Path string }
+type arrow struct{ From, To, Path string }
 
 // tally counts how a board's experiments came out.
 type tally struct{ Supported, NotSupported, Unclear, Start int }
@@ -62,47 +66,30 @@ func tallyOf(b *board.Board) tally {
 }
 
 func drawMap(m *board.Mission) mapView {
-	layers, _ := m.Layers()
-	widest := 0
-	for _, l := range layers {
-		widest = max(widest, len(l))
-	}
-	v := mapView{
-		Width:  widest*(cardWidth+gapAcross) - gapAcross,
-		Height: len(layers)*(cardHeight+gapDown) - gapDown,
-	}
+	t := newTree(m)
+	width, height := t.size()
+	v := mapView{Width: width, Height: height, Left: t.middle, Right: width - t.middle}
 	whys := map[string][]string{}
 	for _, b := range m.Boards {
 		for _, l := range b.LeadsTo {
 			whys[l.Board] = append(whys[l.Board], l.Why)
-		}
-	}
-	at := map[string]card{}
-	for row, l := range layers {
-		indent := (v.Width - (len(l)*(cardWidth+gapAcross) - gapAcross)) / 2
-		for i, b := range l {
-			c := card{Board: b, X: indent + i*(cardWidth+gapAcross), Y: row * (cardHeight + gapDown), Whys: whys[b.ID], Verdict: tallyOf(b)}
-			if len(b.Experiments) > 0 {
-				f := frame{left: 6, column: (cardWidth - 42) / len(b.Experiments), top: 12, plot: 40, bottom: 12}
-				s := drawChart(b, b.Measures[0], b.PassMark, f)
-				c.Spark = &s
-				if e := b.Latest(); e != nil {
-					r := e.Results[b.Measures[0].ID]
-					c.Result = fmt.Sprintf("Latest: %d of %d", r.Got, r.Total)
-				}
-			}
-			at[b.ID] = c
-			v.Cards = append(v.Cards, c)
+			v.Arrows = append(v.Arrows, arrow{From: b.ID, To: l.Board, Path: t.path(b.ID, l.Board)})
 		}
 	}
 	for _, b := range m.Boards {
-		for _, l := range b.LeadsTo {
-			from, to := at[b.ID], at[l.Board]
-			x1, y1 := from.X+cardWidth/2, from.Y+cardHeight
-			x2, y2 := to.X+cardWidth/2, to.Y-7
-			bend := gapDown / 2
-			v.Arrows = append(v.Arrows, arrow{Path: fmt.Sprintf("M%d %dC%d %d %d %d %d %d", x1, y1, x1, y1+bend, x2, y2-bend, x2, y2)})
+		at := t.spots[b.ID]
+		c := card{Board: b, X: at.x, Y: at.y, Above: t.above[b.ID], Whys: whys[b.ID], Verdict: tallyOf(b)}
+		if len(b.Experiments) > 0 {
+			c.Answer, _ = answerOf(b)
+			f := frame{left: 6, column: (cardWidth - 42) / len(b.Experiments), top: 12, plot: 40, bottom: 12}
+			s := drawChart(b, b.Measures[0], b.PassMark, f)
+			c.Spark = &s
+			if e := b.Latest(); e != nil {
+				r := e.Results[b.Measures[0].ID]
+				c.Result = fmt.Sprintf("%s: %d of %d", b.Measures[0].Hit, r.Got, r.Total)
+			}
 		}
+		v.Cards = append(v.Cards, c)
 	}
 	return v
 }
@@ -144,9 +131,26 @@ type boardView struct {
 	Children    []*board.Board
 	First, Rest string // The board's lesson, with its first sentence apart.
 	Setup       string // What every version was tested on, when it is the same for all.
+	Columns     []column
 	Rows        []resultRow
 	Files       []string
 	Width       int
+}
+
+// column is one version. A board shows the newest first, and each keeps its number, which counts from the oldest.
+type column struct {
+	*board.Experiment
+	Number int
+	Beat   bool // The version the next one has to beat.
+	Change string
+}
+
+func columnsOf(b *board.Board) []column {
+	var out []column
+	for i, e := range slices.Backward(b.Experiments) {
+		out = append(out, column{Experiment: e, Number: i + 1, Beat: e.ID == b.Beat, Change: b.ChangedAt(i)})
+	}
+	return out
 }
 
 type resultRow struct {
@@ -157,6 +161,7 @@ type resultRow struct {
 type cell struct {
 	Count  *board.Count
 	Change board.Change
+	Beat   bool
 }
 
 // entry is a dated event and the experiments that rest on it.
@@ -176,15 +181,21 @@ const (
 	columnWidth = 232
 )
 
+// answerOf splits a board's lesson after its first sentence, which is the answer.
+func answerOf(b *board.Board) (first, rest string) {
+	if first, rest, ok := strings.Cut(b.Lesson, ". "); ok {
+		return first + ".", rest
+	}
+	return b.Lesson, ""
+}
+
 func viewBoard(m *board.Mission, b *board.Board) boardView {
 	v := boardView{
-		Mission: m, Board: b, Way: wayTo(m, m.Board(b.Parent), b.Title), Near: nearTo(m, b), Children: m.Children(b.ID),
-		Width: labelWidth + columnWidth*len(b.Experiments),
+		Mission: m, Board: b, Way: wayTo(m, m.Board(b.Parent), b.Short), Near: nearTo(m, b), Children: m.Children(b.ID),
+		Columns: columnsOf(b),
+		Width:   labelWidth + columnWidth*len(b.Experiments),
 	}
-	v.First, v.Rest = b.Lesson, ""
-	if first, rest, ok := strings.Cut(b.Lesson, ". "); ok {
-		v.First, v.Rest = first+".", rest
-	}
+	v.First, v.Rest = answerOf(b)
 	for _, ms := range b.Measures {
 		v.Rows = append(v.Rows, resultsOf(b, ms))
 	}
@@ -205,8 +216,8 @@ func viewBoard(m *board.Mission, b *board.Board) boardView {
 
 func resultsOf(b *board.Board, ms board.Measure) resultRow {
 	row := resultRow{Measure: ms}
-	for i, e := range b.Experiments {
-		row.Cells = append(row.Cells, cell{Count: e.Results[ms.ID], Change: b.ChangeAt(i, ms.ID)})
+	for i, e := range slices.Backward(b.Experiments) {
+		row.Cells = append(row.Cells, cell{Count: e.Results[ms.ID], Change: b.AgainstBeat(i, ms.ID), Beat: e.ID == b.Beat})
 	}
 	return row
 }

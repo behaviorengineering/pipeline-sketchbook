@@ -1,6 +1,9 @@
 package board
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+)
 
 // Move says how a result compares with the last one from the same test.
 type Move string
@@ -38,12 +41,7 @@ func (b *Board) ChangeAt(i int, measure string) Change {
 		if b.Experiments[j].Setup != b.Experiments[i].Setup {
 			continue
 		}
-		c := compare(*before, *now)
-		c.From = j
-		if j != i-1 {
-			c.Text += ", against " + b.Experiments[j].Name
-		}
-		return c
+		return compare(*before, *now, j)
 	}
 	if !earlier {
 		return Change{From: -1}
@@ -51,17 +49,33 @@ func (b *Board) ChangeAt(i int, measure string) Change {
 	return Change{Move: MoveOffScale, Text: "a new test, so nothing earlier compares", From: -1}
 }
 
-func compare(before, now Count) Change {
-	step, up, down := now.Got-before.Got, "more", "fewer"
+// AgainstBeat compares one measure of the experiment at index i with the one to beat.
+// An experiment tested on something else is compared with the last earlier one that shares its test.
+func (b *Board) AgainstBeat(i int, measure string) Change {
+	e := b.Experiments[i]
+	j := slices.Index(b.Experiments, b.Experiment(b.Beat))
+	if j == i || e.Results[measure] == nil {
+		return Change{From: -1}
+	}
+	if j >= 0 && b.Experiments[j].Setup == e.Setup && b.Experiments[j].Results[measure] != nil {
+		return compare(*b.Experiments[j].Results[measure], *e.Results[measure], j)
+	}
+	return b.ChangeAt(i, measure)
+}
+
+// compare names the experiment it measures from by its number on the page, which counts from 1.
+func compare(before, now Count, from int) Change {
+	n := from + 1
+	step, up, down := now.Got-before.Got, "more than", "fewer than"
 	if now.Total != before.Total {
-		step, up, down = now.Percent()-before.Percent(), "points up", "points down"
+		step, up, down = now.Percent()-before.Percent(), "points up from", "points down from"
 	}
 	switch {
 	case step > 0:
-		return Change{Move: MoveBetter, Text: fmt.Sprintf("%d %s", step, up)}
+		return Change{Move: MoveBetter, Text: fmt.Sprintf("%d %s version %d", step, up, n), From: from}
 	case step < 0:
-		return Change{Move: MoveWorse, Text: fmt.Sprintf("%d %s", -step, down)}
+		return Change{Move: MoveWorse, Text: fmt.Sprintf("%d %s version %d", -step, down, n), From: from}
 	default:
-		return Change{Move: MoveSame, Text: "no change"}
+		return Change{Move: MoveSame, Text: fmt.Sprintf("same as version %d", n), From: from}
 	}
 }

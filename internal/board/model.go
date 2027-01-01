@@ -2,7 +2,9 @@
 package board
 
 import (
+	"fmt"
 	"path/filepath"
+	"slices"
 	"time"
 )
 
@@ -46,6 +48,8 @@ type Mission struct {
 type Board struct {
 	ID          string        `yaml:"id"`
 	Title       string        `yaml:"title"`
+	Short       string        `yaml:"short"`   // The board in two or three words, for links and the map.
+	Outcome     string        `yaml:"outcome"` // What the tests showed, in a few words, for the map.
 	Question    string        `yaml:"question"`
 	Status      Status        `yaml:"status"`
 	Parent      string        `yaml:"parent"`
@@ -54,7 +58,10 @@ type Board struct {
 	PassMark    *PassMark     `yaml:"pass_mark"`
 	Beat        string        `yaml:"beat"` // The experiment the next one has to beat.
 	Measures    []Measure     `yaml:"measures"`
+	Conditions  []string      `yaml:"conditions"` // What every experiment says about how it ran, such as the model and the passes.
 	Experiments []*Experiment `yaml:"experiments"`
+	Price       string        `yaml:"price"`    // What each price pays for, such as the whole run.
+	NoPrice     string        `yaml:"no_price"` // Why the board gives no price.
 	Limits      []string      `yaml:"limits"`
 	Table       string        `yaml:"table"` // A web page inside the record that holds the full benchmark table.
 }
@@ -85,7 +92,10 @@ type Experiment struct {
 	Hypothesis string            `yaml:"hypothesis"`
 	Written    string            `yaml:"hypothesis_written"` // "before" the run, or "after" it.
 	Changed    string            `yaml:"changed"`
-	Setup      string            `yaml:"setup"` // What it was tested on. Results compare only inside one setup.
+	Repeats    string            `yaml:"repeats"`    // The earlier experiment this one runs again, in place of changed.
+	Setup      string            `yaml:"setup"`      // What it was tested on. Results compare only inside one setup.
+	Conditions map[string]string `yaml:"conditions"` // One answer for each condition the board names.
+	Price      string            `yaml:"price"`      // What this experiment cost, for the thing the board prices.
 	Results    map[string]*Count `yaml:"results"`
 	Verdict    Verdict           `yaml:"verdict"`
 	Learned    string            `yaml:"learned"`
@@ -151,6 +161,16 @@ func (b *Board) Latest() *Experiment {
 		}
 	}
 	return latest
+}
+
+// ChangedAt says what the experiment at index i changed. A repeat names the version it runs again, by its number on the page.
+func (b *Board) ChangedAt(i int) string {
+	e := b.Experiments[i]
+	if e.Repeats == "" {
+		return e.Changed
+	}
+	of := slices.Index(b.Experiments, b.Experiment(e.Repeats)) + 1
+	return fmt.Sprintf("Version %d run again, with nothing changed, to see if its result holds", of)
 }
 
 // Experiment finds an experiment by id.

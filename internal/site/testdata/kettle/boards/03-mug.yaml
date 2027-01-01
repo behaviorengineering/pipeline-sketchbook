@@ -1,5 +1,7 @@
 id: mug
 title: Mug or cup
+short: Mug
+outcome: A mug stays hot
 question: Does a mug stay hot for longer?
 status: done
 parent: lid

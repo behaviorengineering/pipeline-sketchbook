@@ -2,12 +2,29 @@ package board
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
+	"unicode/utf8"
 )
+
+// How long the words on the map may be, so its titles stay quiet and its links stay short.
+const (
+	longestShort   = 28
+	longestOutcome = 80
+)
+
+// The two conditions that go together: a table that says which model ran also says how many times it read.
+const (
+	conditionModel  = "Model"
+	conditionPasses = "Passes over each piece"
+)
+
+// nothing finds a change that tells the reader nothing.
+var nothing = regexp.MustCompile(`(?i)^\s*(nothing|none|no changes?)\b`)
 
 // name is what an id may look like, because ids become file names and links.
 var name = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
@@ -53,9 +70,17 @@ func (c *checker) board(b *Board) {
 	at := func(s string) string { return "board " + b.ID + ": " + s }
 	c.need(b.ID != "" && b.Title != "" && b.Question != "", at("needs an id, a title and a question"))
 	c.need(name.MatchString(b.ID), at("an id uses only small letters, digits and hyphens"))
+	c.need(b.Short != "" && utf8.RuneCountInString(b.Short) <= longestShort,
+		at(fmt.Sprintf("needs short, its name in at most %d characters, for links and the map", longestShort)))
+	c.need(utf8.RuneCountInString(b.Outcome) <= longestOutcome && !strings.HasSuffix(b.Outcome, "?"),
+		at(fmt.Sprintf("outcome is an answer, not a question, in at most %d characters", longestOutcome)))
 	c.need(slices.Contains([]Status{StatusDone, StatusTesting, StatusParked, StatusPlanned}, b.Status),
 		at("status is done, testing, parked or planned"))
 	c.need(b.Parent == "" || c.mission.Board(b.Parent) != nil && b.Parent != b.ID, at("parent names no other board: "+b.Parent))
+	if p := c.mission.Board(b.Parent); p != nil {
+		c.need(slices.ContainsFunc(p.LeadsTo, func(l Link) bool { return l.Board == b.ID }),
+			at("its parent does not lead to it, so the map would not show it there: add it to the leads_to of "+b.Parent))
+	}
 	for _, l := range b.LeadsTo {
 		c.need(c.mission.Board(l.Board) != nil, at("leads_to names no board: "+l.Board))
 		c.need(l.Why != "", at("leads_to needs a why"))
@@ -64,11 +89,14 @@ func (c *checker) board(b *Board) {
 		at("pass_mark needs a percent from 1 to 100 and who set it"))
 	if b.Table != "" {
 		c.need(strings.HasSuffix(b.Table, ".html"), at("table names a web page that ends in .html: "+b.Table))
-		c.inRecord("table", b.Table, at)
+		if c.inRecord("table", b.Table, at) && len(b.Experiments) > 1 {
+			c.benchmark(b, at)
+		}
 	}
 	if b.Status == StatusPlanned {
 		return
 	}
+	c.need(b.Outcome != "", at("needs outcome, what its tests showed in a few words"))
 	c.need(b.Lesson != "", at("needs a lesson, even if it is what we don't know yet"))
 	c.need(len(b.Measures) > 0 && len(b.Experiments) > 0, at("needs a measure and an experiment"))
 	c.need(len(b.Limits) > 0, at("needs its limits"))
@@ -84,18 +112,64 @@ func (c *checker) board(b *Board) {
 		seen[e.ID] = true
 		c.experiment(b, e, measures)
 	}
+	c.repeats(b)
+	if b.Table == "" {
+		c.columns(b, at)
+	}
+}
+
+// columns checks what a board's own table needs: one version to beat, and the oldest version first in the file.
+func (c *checker) columns(b *Board, at func(string) string) {
+	c.need(b.Beat != "" || len(b.Experiments) < 2, at("needs beat, the id of the experiment the next one has to beat"))
+	c.need(len(b.Conditions) > 0 || len(b.Experiments) < 2, at("needs conditions, such as the model and the passes over each piece"))
+	c.need(!slices.Contains(b.Conditions, conditionModel) || slices.Contains(b.Conditions, conditionPasses),
+		at("says which model ran, so it needs the condition "+conditionPasses+" too"))
+	c.price(b, at)
+	c.sameKind(b, at)
+	for i, e := range b.Experiments {
+		if i > 0 {
+			before := b.Experiments[i-1]
+			c.need(!e.Start.Before(before.Start), at(fmt.Sprintf("lists %s after %s, which ran later: put the oldest first", e.ID, before.ID)))
+		}
+	}
+}
+
+// repeats checks that a test run again names the version it repeats, and runs it the same way.
+func (c *checker) repeats(b *Board) {
+	for i, e := range b.Experiments {
+		at := func(s string) string { return fmt.Sprintf("board %s, experiment %s: %s", b.ID, e.ID, s) }
+		c.need(!nothing.MatchString(e.Changed), at("says nothing changed. Name the experiment it runs again in repeats instead"))
+		if e.Repeats == "" {
+			continue
+		}
+		c.need(e.Changed == "", at("has both changed and repeats. Keep one"))
+		of := slices.Index(b.Experiments, b.Experiment(e.Repeats))
+		if of < 0 || of >= i {
+			c.need(false, at("repeats names no earlier experiment: "+e.Repeats))
+			continue
+		}
+		first := b.Experiments[of]
+		c.need(first.Setup == e.Setup && maps.Equal(first.Conditions, e.Conditions),
+			at("does not run "+e.Repeats+" again, because its setup or conditions differ"))
+	}
 }
 
 func (c *checker) experiment(b *Board, e *Experiment, measures map[string]bool) {
 	at := func(s string) string { return fmt.Sprintf("board %s, experiment %s: %s", b.ID, e.ID, s) }
 	c.need(name.MatchString(e.ID), at("an id uses only small letters, digits and hyphens"))
-	c.need(e.Name != "" && e.Changed != "" && e.Setup != "" && e.Learned != "",
+	c.need(e.Name != "" && (e.Changed != "" || e.Repeats != "") && e.Setup != "" && e.Learned != "",
 		at("needs a name, what changed, what it was tested on, and what we learned"))
 	c.need(slices.Contains([]Verdict{VerdictStart, VerdictSupported, VerdictNotSupported, VerdictUnclear}, e.Verdict),
 		at("verdict is start, supported, not supported or unclear"))
 	if e.Verdict != VerdictStart {
 		c.need(e.Hypothesis != "", at("needs a hypothesis"))
 		c.need(e.Written == "before" || e.Written == "after", at("hypothesis_written is before or after"))
+	}
+	for _, k := range b.Conditions {
+		c.need(e.Conditions[k] != "", at("does not say its condition: "+k))
+	}
+	for k := range e.Conditions {
+		c.need(slices.Contains(b.Conditions, k), at("has a condition the board doesn't name: "+k))
 	}
 	c.need(len(e.Results) > 0, at("has no result"))
 	for id, r := range e.Results {
@@ -109,16 +183,17 @@ func (c *checker) experiment(b *Board, e *Experiment, measures map[string]bool) 
 }
 
 // inRecord refuses a path that is missing or that leaves the record.
-func (c *checker) inRecord(what, path string, at func(string) string) {
+func (c *checker) inRecord(what, path string, at func(string) string) bool {
 	if !filepath.IsLocal(path) {
 		c.need(false, at(what+" sits inside the record: "+path))
-		return
+		return false
 	}
 	f, err := os.OpenInRoot(c.record, path)
 	c.need(err == nil, at(what+" is missing, or links out of the record: "+path))
 	if err == nil {
 		_ = f.Close()
 	}
+	return err == nil
 }
 
 // times dates an experiment from its own log entries and runs, so nobody types a date that the record contradicts.
