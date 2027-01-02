@@ -117,6 +117,8 @@ func TestLoadRefuses(t *testing.T) {
 		"a table that says too little": {mug, "limits: [One kitchen.]", "  - {id: cup, name: Cup, hypothesis: It holds., hypothesis_written: after, changed: A cup., setup: Kitchen, results: {hot: [5, 10]}, verdict: supported, learned: Cooler., when: \"2026-03-07\"}\nlimits: [One kitchen.]", "does not say the price"},
 		"no short name":                {lid, "short: Lid\n", "", "needs short"},
 		"no outcome":                   {lid, "outcome: A lid boils it faster\n", "", "needs outcome"},
+		"an answer that explains":      {lid, "answer: \"Yes\"", "answer: A lid keeps the heat in the kettle", "answer is at most"},
+		"an answer with no test":       {"02-size.yaml", "status: planned", "status: planned\nanswer: Maybe", "only a board with experiments"},
 		"an outcome that asks":         {lid, "A lid boils it faster", "Does a lid help?", "not a question"},
 		"a misspelt field":             {lid, "lesson:", "leson:", "leson"},
 		"a table that is missing":      {mug, "evidence/mug-table.html", "evidence/gone.html", "table is missing"},

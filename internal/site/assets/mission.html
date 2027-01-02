@@ -2,10 +2,10 @@
 <div class="topline">{{template "way" .Way}}<a href="{{.Mission.ID}}.timeline.html">Timeline</a></div>
 <h1>{{.Mission.Title}}</h1>
 <p class="goal">{{.Mission.Goal}}</p>
-{{with .Score}}{{template "score" .}}{{end}}
+{{with .Score}}<div class="now">{{template "score" .}}</div>{{end}}
 <p>{{.Mission.Summary}}</p>
 <h2>The route so far</h2>
-<p class="lead">Each box is one board, {{len .Mission.Boards}} in all, and opens in a new tab. Point at a box to light up the route that led to it and read its story. Read down: the line at the top of a box says why we ran it, and its title says what came out. The small chart runs left to right, one mark for each experiment, and higher is better. The count under it is the newest result. When the map is bigger than your screen, the small copy in the corner frames the part you are looking at. Click or drag it to move.</p>
+<p class="lead how">Each box is one board, {{len .Mission.Boards}} in all, and opens in a new tab. Point at a box to light up the route that led to it and read its story. Read down: the line at the top of a box says why we ran it, and its title says what came out. The small chart runs left to right, one mark for each experiment, and higher is better. The count under it is the newest result. When the map is bigger than your screen, the small copy in the corner frames the part you are looking at. Click or drag it to move.</p>
 {{template "key"}}
 <div class="scroll"><div class="map" style="width:{{.Map.Width}}px;height:{{.Map.Height}}px;--left:{{.Map.Left}}px;--right:{{.Map.Right}}px">
 <svg width="{{.Map.Width}}" height="{{.Map.Height}}" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z"/></marker><marker id="tip-lit" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>{{range .Map.Arrows}}<path class="arrow" data-from="{{.From}}" data-to="{{.To}}" d="{{.Path}}"/>{{end}}</svg>

@@ -15,6 +15,7 @@ import (
 const (
 	longestShort   = 28
 	longestOutcome = 80
+	longestAnswer  = 24
 )
 
 // The two conditions that go together: a table that says which model ran also says how many times it read.
@@ -66,14 +67,21 @@ func (c *checker) need(ok bool, problem string) {
 	}
 }
 
+// words checks the short texts that a page shows large, or in little room.
+func (c *checker) words(b *Board, at func(string) string) {
+	c.need(b.Short != "" && utf8.RuneCountInString(b.Short) <= longestShort,
+		at(fmt.Sprintf("needs short, its name in at most %d characters, for links and the map", longestShort)))
+	c.need(utf8.RuneCountInString(b.Answer) <= longestAnswer && (b.Answer == "" || len(b.Experiments) > 0),
+		at(fmt.Sprintf("answer is at most %d characters, and only a board with experiments has one", longestAnswer)))
+	c.need(utf8.RuneCountInString(b.Outcome) <= longestOutcome && !strings.HasSuffix(b.Outcome, "?"),
+		at(fmt.Sprintf("outcome is an answer, not a question, in at most %d characters", longestOutcome)))
+}
+
 func (c *checker) board(b *Board) {
 	at := func(s string) string { return "board " + b.ID + ": " + s }
 	c.need(b.ID != "" && b.Title != "" && b.Question != "", at("needs an id, a title and a question"))
 	c.need(name.MatchString(b.ID), at("an id uses only small letters, digits and hyphens"))
-	c.need(b.Short != "" && utf8.RuneCountInString(b.Short) <= longestShort,
-		at(fmt.Sprintf("needs short, its name in at most %d characters, for links and the map", longestShort)))
-	c.need(utf8.RuneCountInString(b.Outcome) <= longestOutcome && !strings.HasSuffix(b.Outcome, "?"),
-		at(fmt.Sprintf("outcome is an answer, not a question, in at most %d characters", longestOutcome)))
+	c.words(b, at)
 	c.need(slices.Contains([]Status{StatusDone, StatusTesting, StatusParked, StatusPlanned}, b.Status),
 		at("status is done, testing, parked or planned"))
 	c.need(b.Parent == "" || c.mission.Board(b.Parent) != nil && b.Parent != b.ID, at("parent names no other board: "+b.Parent))

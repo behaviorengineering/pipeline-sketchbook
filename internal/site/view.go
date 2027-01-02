@@ -177,7 +177,7 @@ type use struct {
 
 // The sizes of a board's columns. Four versions fit beside the list of siblings on a laptop.
 const (
-	labelWidth  = 160
+	labelWidth  = 200
 	columnWidth = 232
 )
 

@@ -140,10 +140,26 @@ window.checkRules = () => {
   }
   for (const l of all(".way li,.near a,.near [aria-current]")) need(l.textContent.length <= 70, `links are short: ${l.textContent}`);
   need(!document.querySelector("table") || document.querySelector(".answer").getBoundingClientRect().bottom <= document.querySelector("table").getBoundingClientRect().top, "a board says its answer before its table");
+  // The order of importance on a board: the answer leads by a clear step, and each level under it is quieter.
+  const size = (q) => { const el = document.querySelector(q); return el && parseFloat(getComputedStyle(el).fontSize); };
+  const levels = [".verdict", ".answer .first", ".answer .rest"].map(size).filter(Boolean);
+  need(levels.every((s, i) => !i || s < levels[i - 1]), "each part of the answer is smaller than the one above it");
+  const rest = all("main *").filter((el) => !el.closest(".verdict") && [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()));
+  need(!size(".verdict") || rest.every((el) => parseFloat(getComputedStyle(el).fontSize) * 2 <= size(".verdict")), "the answer is at least twice the size of anything else");
+  const sizes = new Set(all("main *").filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim())).map((el) => getComputedStyle(el).fontSize));
+  need(sizes.size <= 5, `a page uses at most five text sizes: ${[...sizes].join(", ")}`);
+  for (const el of all("main tbody td *")) need(getComputedStyle(el).fontWeight < 600 || el.matches(".result strong"), `in a table only the results are bold: ${el.textContent.slice(0, 40)}`);
+  for (const el of all("main tbody tr:not(.group) > *")) need(parseFloat(getComputedStyle(el).paddingTop) >= 20 && parseFloat(getComputedStyle(el).paddingBottom) >= 20, "a table's rows have room between them");
+  need(!document.querySelector(".ran") || document.querySelector(".results").getBoundingClientRect().bottom <= document.querySelector(".ran").getBoundingClientRect().top, "a table gives the results before how each one ran");
+  need(!size(".body") || !size(".answer .first") || size(".body h1") < Math.max(...levels), "the title is smaller than the answer");
+  need(!size(".now strong") || size(".now strong") > size("h1"), "a mission's score is the largest thing on its page");
+  for (const el of all(".answer .first,.answer .rest,.asked,.goal,.lead")) need(getComputedStyle(el).fontWeight < 600, `a whole sentence is not in heavy type: ${el.textContent.slice(0, 40)}`);
+  const said = document.querySelector(".body .answer"), shown = document.querySelector(".body .scroll");
+  need(!said || !shown || shown.getBoundingClientRect().top - said.getBoundingClientRect().bottom >= 40, "white space sets the answer apart from the table");
   const heads = all("main thead th").slice(1), beats = heads.filter((h) => h.matches(".beat"));
   need(heads.every((h, i) => h.textContent.startsWith(`${heads.length - i}. `)), "a board numbers its versions, and the newest is on the left");
   need(heads.length < 2 || (beats.length === 1 && beats[0].textContent.includes("The one to beat")), "a board marks one version as the one to beat");
-  for (const row of all("main tbody tr")) {
+  for (const row of all("main tbody tr:not(.group)")) {
     need(heads.every((h, i) => getComputedStyle(row.cells[i + 1]).backgroundColor === getComputedStyle(h).backgroundColor), "the version to beat is shaded from top to bottom");
   }
   for (const bar of all("main .result .bar")) {

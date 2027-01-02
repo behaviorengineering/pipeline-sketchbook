@@ -39,6 +39,10 @@ func (s *Site) board(m *board.Mission, b *board.Board, record string) file {
 		if err != nil {
 			return nil, err
 		}
+		after := answer.draw
+		if bytes.Contains(page, []byte(`id="answer"`)) {
+			after = nil // The page opens with its own answer, and two would compete.
+		}
 		way, err := assets.ReadFile("assets/way.css")
 		if err != nil {
 			return nil, errs.Wrap(err, errs.CodeInternal, "site.board", "read the style of the way back")
@@ -49,7 +53,7 @@ func (s *Site) board(m *board.Mission, b *board.Board, record string) file {
 		return fill(b.Table, page, []slot{
 			{tag: "<head>", after: style},
 			{tag: "<h1", before: top.draw},
-			{tag: "</h1>", after: answer.draw},
+			{tag: "</h1>", after: after},
 			{tag: "</main>", before: files.draw},
 		})
 	}}

@@ -40,6 +40,18 @@ Run `go tool task format`, `lint`, `vet`, `test` and `build` before you say a ch
 - Enforcement: `TestDrawnPages` passes on good pages and fails a broken one. Open any page with `#check` to see its result.
 - Violation: STOP, add the missing check in the same change as the rule.
 
+**CONSTRAINT:** Every page MUST have one order of importance that the eye follows without reading: the question, its answer, the explanation, the results, then how each version ran.
+- The code sets the order: size, weight, colour and space live in `assets/`. A page MUST use at most five text sizes, the ones named in `style.css`, and the answer MUST be at least twice the next one.
+- A table MUST have its own order. In its body only the results and the row and group names that lead to them are bold, everything else is quiet, and every row has room. MUST NOT fade a whole table or pack its rows.
+- Whoever writes a board file, a person or an AI, sets the words: `answer` in a word or a few, then a `lesson` that opens with the explanation. MUST NOT put an explanation in `answer`.
+- MUST NOT show the same answer twice on a page.
+- Enforcement: `TestDrawnPages`, `TestPageRulesCanFail` and `TestOneAnswerOnABoard` pass. Then shrink a screenshot until no word can be read: the answer is still seen first, and the results next.
+- Violation: STOP, quieten what competes before you make the main thing louder, then draw the page again.
+
+CORRECT: `answer: "Yes"`, then `lesson: A lid helps. It boiled fast 8 times in 10 with the lid on, and 3 in 10 without.`
+
+PROHIBITED: a question, an answer and an explanation all in large bold type.
+
 **CONSTRAINT:** A board's own table MUST show the newest version on the left, number every version from the oldest, and shade one version as the one to beat.
 - MUST compare each result with the one to beat, and name the number it is compared with. A result from a different test is compared with the last earlier one that shares its test.
 - MUST give each condition of a test, such as the model and the passes over each piece, its own row. A test that was run again MUST name the version it repeats, and MUST NOT read like a second pass over the same piece.

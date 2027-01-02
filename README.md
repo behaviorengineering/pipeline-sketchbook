@@ -77,7 +77,9 @@ Each mission keeps a `boards/` folder beside its own record, with a `mission.yam
 - Boards that sit together show the same kind of table. When a board, or the one above it, has a `table`, `check` refuses a plain table beside it.
 - `short` is the board's name in at most 28 characters. The breadcrumb, the list of boards and the map use it.
 - `outcome` is what the tests showed, in at most 80 characters, and never a question: `A lid boils it faster`. A card on the map is titled with the short name and the outcome.
-- `lesson` opens the board. Its first sentence is the answer, in bold, so it has to make sense alone.
+- `answer` is the question's answer in at most 24 characters, such as `"Yes"` or `"25 files"`. Put `Yes` and `No` in quotes. The page shows it largest. Leave it out when no short answer is true, and the lesson leads instead.
+- `lesson` explains the answer. Its first sentence has to make sense alone, and the rest gives the numbers behind it in smaller type.
+- When the page named in `table` has its own element with the id `answer`, the board shows that one and not its own, so a reader meets one answer.
 - `hypothesis_written` is `before` when it was written down before the run, and `after` when it was not.
 
 ## Shape the tree

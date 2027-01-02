@@ -51,6 +51,7 @@ type Board struct {
 	Short       string        `yaml:"short"`   // The board in two or three words, for links and the map.
 	Outcome     string        `yaml:"outcome"` // What the tests showed, in a few words, for the map.
 	Question    string        `yaml:"question"`
+	Answer      string        `yaml:"answer"` // The question's answer in a word or a few, which the page shows largest.
 	Status      Status        `yaml:"status"`
 	Parent      string        `yaml:"parent"`
 	Lesson      string        `yaml:"lesson"`
