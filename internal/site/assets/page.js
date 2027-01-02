@@ -148,6 +148,8 @@ window.checkRules = () => {
   need(!size(".verdict") || rest.every((el) => parseFloat(getComputedStyle(el).fontSize) * 2 <= size(".verdict")), "the answer is at least twice the size of anything else");
   const because = document.querySelector(".because");
   need(!because || document.querySelector(".body h1").getBoundingClientRect().top - because.getBoundingClientRect().bottom >= 32, "a board says why it was run before its question, set apart from it");
+  const crumbs = document.querySelector(".topline"), opening = document.querySelector(".body")?.firstElementChild;
+  need(!crumbs || !opening || opening.getBoundingClientRect().top - crumbs.getBoundingClientRect().bottom >= 48, "the breadcrumb leaves room before the first thing a board says");
   const sizes = new Set(all("main *").filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim())).map((el) => getComputedStyle(el).fontSize));
   need(sizes.size <= 5, `a page uses at most five text sizes: ${[...sizes].join(", ")}`);
   for (const el of all("main tbody td *")) need(getComputedStyle(el).fontWeight < 600 || el.matches(".result strong"), `in a table only the results are bold: ${el.textContent.slice(0, 40)}`);

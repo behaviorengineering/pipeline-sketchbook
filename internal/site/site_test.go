@@ -275,7 +275,9 @@ func TestDrawnPages(t *testing.T) {
 			t.Errorf("%s: %s", path, got)
 		}
 	}
-	if out := draw(t, chrome, srv.URL+"/kettle.board.mug.html"); !strings.Contains(out, "8 of 10") || strings.Contains(out, "<title>ran") {
+	if out := draw(t, chrome, srv.URL+"/kettle.board.mug.html"); !strings.Contains(out, ".topline{margin-bottom:56px}") {
+		t.Error("the breadcrumb should leave room above a benchmark table")
+	} else if !strings.Contains(out, "8 of 10") || strings.Contains(out, "<title>ran") {
 		t.Error("the benchmark table should show, and its script should not run")
 	}
 	// Prove the rules can fail, on a page with its style sheet taken away.
@@ -344,7 +346,8 @@ func TestPageRulesCanFail(t *testing.T) {
 		"loud table":   {lidPage, `.file{display:block;`, `.file{display:block;font-weight:700;`, "only the results are bold"},
 		"packed table": {lidPage, `padding:24px 20px;`, `padding:8px 20px;`, "room between them"},
 		"setup first":  {lidPage, `<tbody class="ran">`, `<tbody class="ran" style="position:relative;top:-900px">`, "results before how each one ran"},
-		"crowded why":  {lidPage, `margin:16px 0 48px`, noSpace, "says why it was run before its question"},
+		"crowded why":  {lidPage, `margin:0 0 72px`, noSpace, "says why it was run before its question"},
+		"crowded way":  {lidPage, `.topline:has(+.beside){margin-bottom:56px}`, ``, "the breadcrumb leaves room"},
 		"no air":       {lidPage, `margin:32px 0 56px`, noSpace, "sets the answer apart"},
 		"from nowhere": {lidPage, `5 fewer than version 2`, `5 fewer`, "names the version"},
 	} {
