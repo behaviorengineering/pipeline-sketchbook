@@ -2,6 +2,7 @@ package site
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -129,6 +130,7 @@ type boardView struct {
 	Way         trail
 	Near        near
 	Children    []*board.Board
+	Because     string // Why the board was run.
 	First, Rest string // The board's lesson, with its first sentence apart.
 	Setup       string // What every version was tested on, when it is the same for all.
 	Columns     []column
@@ -177,14 +179,17 @@ type use struct {
 
 // The sizes of a board's columns. Four versions fit beside the list of siblings on a laptop.
 const (
-	labelWidth  = 160
+	labelWidth  = 200
 	columnWidth = 232
 )
 
+// firstStop ends a sentence, with the bold that closes on it.
+var firstStop = regexp.MustCompile(`\.(?:\*\*)? `)
+
 // answerOf splits a board's lesson after its first sentence, which is the answer.
 func answerOf(b *board.Board) (first, rest string) {
-	if first, rest, ok := strings.Cut(b.Lesson, ". "); ok {
-		return first + ".", rest
+	if end := firstStop.FindStringIndex(b.Lesson); end != nil {
+		return strings.TrimSpace(b.Lesson[:end[1]]), b.Lesson[end[1]:]
 	}
 	return b.Lesson, ""
 }
@@ -195,6 +200,7 @@ func viewBoard(m *board.Mission, b *board.Board) boardView {
 		Columns: columnsOf(b),
 		Width:   labelWidth + columnWidth*len(b.Experiments),
 	}
+	v.Because = m.WhyRun(b)
 	v.First, v.Rest = answerOf(b)
 	for _, ms := range b.Measures {
 		v.Rows = append(v.Rows, resultsOf(b, ms))

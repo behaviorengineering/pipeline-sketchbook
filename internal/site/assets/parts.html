@@ -18,6 +18,7 @@
 {{define "near"}}{{$m := .Mission}}{{$b := .Board}}{{$v := .}}<nav class="near" aria-label="Boards nearby">
 <a class="up" href="{{.Near.Up.Href}}">↑ Up to {{.Near.Up.Name}}</a>
 <ul>{{range .Near.Boards}}<li>{{if eq .ID $b.ID}}<span aria-current="page">{{.Short}}</span>{{with $v.Children}}<ul>{{range .}}<li><a href="{{$m.ID}}.board.{{.ID}}.html">{{.Short}}</a></li>{{end}}</ul>{{end}}{{else}}<a href="{{$m.ID}}.board.{{.ID}}.html">{{.Short}}</a>{{end}}</li>{{end}}</ul></nav>{{end}}
-{{define "answer"}}<p class="answer"><strong>{{.First}}</strong>{{with .Rest}} {{.}}{{end}}</p>{{end}}
+{{define "answer"}}<div class="answer">{{with .Board.Answer}}<p class="verdict">{{.}}</p>{{end}}<p class="first">{{rich .First}}</p>{{with .Rest}}<p class="rest">{{rich .}}</p>{{end}}</div>{{end}}
 {{define "tabletop"}}<div class="topline">{{template "way" .Way}}</div>{{template "near" .}}{{end}}
 {{define "tablefiles"}}{{$m := .Mission}}{{with .Files}}<h2>Evidence</h2><ul>{{range .}}<li><a href="evidence/{{$m.ID}}/{{.}}.txt">{{.}}</a></li>{{end}}</ul>{{end}}{{end}}
+{{define "because"}}{{with .Because}}<div class="because"><b>Why we ran this</b><p>{{rich .}}</p></div>{{end}}{{end}}

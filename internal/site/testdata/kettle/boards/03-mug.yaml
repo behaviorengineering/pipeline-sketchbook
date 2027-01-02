@@ -5,7 +5,7 @@ outcome: A mug stays hot
 question: Does a mug stay hot for longer?
 status: done
 parent: lid
-lesson: A mug stays hot. It was hot after ten minutes 8 times in 10.
+lesson: A mug stays hot. It was hot after ten minutes **8 times in 10**.
 table: evidence/mug-table.html
 measures: [{id: hot, hit: Hot after ten minutes, miss: Cold by then}]
 experiments:

@@ -43,7 +43,7 @@ func New(sources []string) (*Site, error) {
 		return nil, errs.New(errs.CodeInvalid, op, "a sketchbook needs at least one folder of boards")
 	}
 	funcs := template.FuncMap{
-		"mark": mark, "when": when, "clock": clock, "kindWord": kindWord,
+		"mark": mark, "when": when, "clock": clock, "kindWord": kindWord, "rich": board.Rich, "plain": board.Plain,
 		"labelWidth": func() int { return labelWidth }, "columnWidth": func() int { return columnWidth },
 	}
 	pages, err := template.New("pages").Funcs(funcs).ParseFS(assets, "assets/*.html")
@@ -177,10 +177,25 @@ type Totals struct{ Missions, Boards, Experiments int }
 func (s *Site) Check() (Totals, error) {
 	missions := s.load()
 	t, err := totals(missions)
+	err = errors.Join(err, wording(missions))
 	if _, drawErr := drawAll(s.files(missions)); drawErr != nil {
 		return t, errs.Wrap(errors.Join(err, drawErr), errs.CodeInvalid, "site.Check", "some pages have problems")
 	}
 	return t, err
+}
+
+// wording lists what is wrong with the words on the pages. Check refuses them; building and serving still draw them.
+func wording(missions []loaded) error {
+	var problems []error
+	for _, l := range missions {
+		if l.Mission == nil {
+			continue
+		}
+		for _, p := range l.Mission.Wording() {
+			problems = append(problems, errs.New(errs.CodeInvalid, "site.wording", l.Mission.ID+", "+p))
+		}
+	}
+	return errors.Join(problems...)
 }
 
 func totals(missions []loaded) (Totals, error) {

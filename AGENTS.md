@@ -36,9 +36,34 @@ Run `go tool task format`, `lint`, `vet`, `test` and `build` before you say a ch
 - Enforcement: `go run ./cmd/pipeline-sketchbook check` reports no problem.
 - Violation: STOP, name the log entry or run in the board file.
 
-**CONSTRAINT:** A board MUST open with its answer, then its table, and hold nothing else above that table but its question, its tests and its pass mark. A board that names a `table` MUST show that table itself. MUST NOT add a chart, a colour key or a tally to a board. Each rule about how a page looks MUST be checked in `checkRules()` in `assets/page.js`.
+**CONSTRAINT:** A board MUST open with its answer, then its table, and hold nothing else above that table but why it was run, its question, its tests and its pass mark. A board that names a `table` MUST show that table itself. MUST NOT add a chart, a colour key or a tally to a board. Each rule about how a page looks MUST be checked in `checkRules()` in `assets/page.js`.
 - Enforcement: `TestDrawnPages` passes on good pages and fails a broken one. Open any page with `#check` to see its result.
 - Violation: STOP, add the missing check in the same change as the rule.
+
+**CONSTRAINT:** Every page MUST have one order of importance that the eye follows without reading: the question, its answer, the explanation, the results, then how each version ran.
+- Why a board was run comes before its question, in quiet type, so a reader knows what was going on. Each experiment shows what we expected, and says so when that was written down after the test.
+- The code sets the order: size, weight, colour and space live in `assets/`. A page MUST use at most five text sizes, the ones named in `style.css`, and the answer MUST be at least twice the next one.
+- A table MUST have its own order. In its body only the results and the row and group names that lead to them are bold, everything else is quiet, and every row has room. MUST NOT fade a whole table or pack its rows.
+- Whoever writes a board file, a person or an AI, sets the words: `answer` in a word or a few, then a `lesson` that opens with the explanation. MUST NOT put an explanation in `answer`.
+- MUST NOT show the same answer twice on a page.
+- Enforcement: `TestDrawnPages`, `TestPageRulesCanFail` and `TestOneAnswerOnABoard` pass. Then shrink a screenshot until no word can be read: the answer is still seen first, and the results next.
+- Violation: STOP, quieten what competes before you make the main thing louder, then draw the page again.
+
+CORRECT: `answer: "Yes"`, then `lesson: A lid helps. It boiled fast 8 times in 10 with the lid on, and 3 in 10 without.`
+
+PROHIBITED: a question, an answer and an explanation all in large bold type.
+
+**CONSTRAINT:** Every word a page shows, in a board file or a template, MUST follow three writing skills, each time, without anyone asking: say it once, patient narrator voice, and skim-reading formatting. When one is not installed, MUST follow its rule here.
+- Say it once: each fact has one home on a page. MUST NOT restate what a heading, column, number or picture beside the text already shows.
+- Patient narrator: sentences are plain, at most 28 words, and name who did what. Each word makes sense to someone who has seen nothing else.
+- Skim reading: `because` and `lesson` have their main idea in `**bold**`, in nine words or fewer. MUST NOT bold a whole sentence.
+- `check` refuses what code can judge: a paragraph over ten words with no bold, a sentence in bold, a long sentence, an em dash, filler words, and a sentence that says again what another text on the board says. `build` and `serve` still draw such a board, so one written before this rule keeps working until somebody checks it.
+- Enforcement: `go run ./cmd/pipeline-sketchbook check` reports no problem, and `TestCheckedWording` passes. Then read only the bold text on the drawn page: it tells the story. Then delete each sentence in turn: something new is lost.
+- Violation: STOP, load the three skills, rewrite the text, run `check` and read the page again.
+
+CORRECT: `because: The kettle **takes too long to boil**, and we had been boiling it with the lid off.`
+
+PROHIBITED: a `because`, a `lesson` and a limit that each say the lid helps.
 
 **CONSTRAINT:** A board's own table MUST show the newest version on the left, number every version from the oldest, and shade one version as the one to beat.
 - MUST compare each result with the one to beat, and name the number it is compared with. A result from a different test is compared with the last earlier one that shares its test.

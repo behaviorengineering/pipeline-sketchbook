@@ -20,6 +20,7 @@ import (
 
 const (
 	boards  = "testdata/kettle/boards"
+	noSpace = "margin:0"
 	lidPage = ".board.lid"
 )
 
@@ -62,13 +63,14 @@ func TestPagesSayWhatTheDataSays(t *testing.T) {
 	for path, wants := range map[string][]string{
 		"/":                      {"Boil water faster", "15 of 20"},
 		"/kettle.html":           {"The lid helps. Does size?", "Not started", ": 15 of 20", "<strong>Lid: A lid boils it faster</strong>"},
-		"/kettle.board.lid.html": {"<strong>A lid helps.</strong>", "3 of 10 (30%)", "5 fewer than version 2", "5 points down from version 2", "4. Small again", `<th scope="row">Boils</th><td>20 in one day</td>`, "The one to beat", "Pass mark: 90%", "Decided: Keep the lid on", `<a class="up" href="kettle.html">`},
+		"/kettle.board.lid.html": {"<p>The kettle <b>takes too long to boil</b>, and", "A lid keeps the heat in.", "Written down after the test", `<p class="verdict">Yes</p><p class="first">A lid helps.</p><p class="rest">It boiled fast`, "3 of 10 <small>(30%)</small>", "5 fewer than version 2", "5 points down from version 2", "4. Small again", `<th scope="row">Boils</th><td>20 in one day</td>`, "The one to beat", "Pass mark: 90%", "Decided: Keep the lid on", `<a class="up" href="kettle.html">`},
 		"/kettle.board.size.html": {
+			"<b>Why we ran this</b><p>The lid helps.</p>",
 			`<li><a href="kettle.board.lid.html">Lid</a></li><li aria-current="page">Size</li>`,
 			`<a class="up" href="kettle.board.lid.html">`, `<span aria-current="page">Size</span>`, `<a href="kettle.board.mug.html">Mug</a>`,
 		},
 		"/kettle.board.mug.html": {
-			"<strong>A mug stays hot.</strong> It was hot", "<td>8 of 10</td>", "default-src 'none'", `<a class="up" href="kettle.board.lid.html">`,
+			`<p class="first">A mug stays hot.</p><p class="rest">It was hot`, "<td>8 of 10</td>", "<b>Why we ran this</b><p>The water boils.</p></div><h1>", "default-src 'none'", `<a class="up" href="kettle.board.lid.html">`,
 			`<span aria-current="page">Mug</span>`, `href="evidence/kettle/evidence/lid.md.txt"`,
 		},
 		"/kettle.timeline.html": {"Tried a bigger kettle", "Lid: Lid on"},
@@ -232,6 +234,30 @@ func TestBuildClearsOnlyItsOwnFiles(t *testing.T) {
 	}
 }
 
+// TestOneAnswerOnABoard keeps the board's answer off a benchmark page that opens with its own.
+func TestOneAnswerOnABoard(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.CopyFS(dir, os.DirFS("testdata/kettle")); err != nil {
+		t.Fatal(err)
+	}
+	table := filepath.Join(dir, "evidence", "mug-table.html")
+	page, err := os.ReadFile(table) //nolint:gosec // A copy in the test's own folder.
+	if err != nil {
+		t.Fatal(err)
+	}
+	own := strings.Replace(string(page), "</h1>", `</h1><div id="answer"><b>Yes</b></div>`, 1)
+	own = strings.Replace(own, "<h1>", `<div id="background">Tea went cold.</div><h1>`, 1)
+	if err := os.WriteFile(table, []byte(own), 0o600); err != nil { //nolint:gosec // A copy in the test's own folder.
+		t.Fatal(err)
+	}
+	srv := start(t, filepath.Join(dir, "boards"))
+	if _, body := get(t, srv.URL+"/kettle.board.mug.html", ""); !strings.Contains(body, `<b>Yes</b>`) || strings.Contains(body, "A mug stays hot.") {
+		t.Error("the board should show the benchmark page's answer, and not its own as well")
+	} else if strings.Index(body, `class="way"`) > strings.Index(body, "Tea went cold.") {
+		t.Error("the way back should come before why the test was run")
+	}
+}
+
 // TestDrawnPages opens each page in Chrome and runs the page's own rules on what is drawn.
 func TestDrawnPages(t *testing.T) {
 	chrome := os.Getenv("CHROME")
@@ -249,7 +275,9 @@ func TestDrawnPages(t *testing.T) {
 			t.Errorf("%s: %s", path, got)
 		}
 	}
-	if out := draw(t, chrome, srv.URL+"/kettle.board.mug.html"); !strings.Contains(out, "8 of 10") || strings.Contains(out, "<title>ran") {
+	if out := draw(t, chrome, srv.URL+"/kettle.board.mug.html"); !strings.Contains(out, ".topline{margin-bottom:56px}") {
+		t.Error("the breadcrumb should leave room above a benchmark table")
+	} else if !strings.Contains(out, "8 of 10") || strings.Contains(out, "<title>ran") {
 		t.Error("the benchmark table should show, and its script should not run")
 	}
 	// Prove the rules can fail, on a page with its style sheet taken away.
@@ -291,11 +319,11 @@ func TestPageRulesCanFail(t *testing.T) {
 		"short bars":   {lidPage, `.bar{display:flex;align-items:flex-end;height:140px`, `.bar{display:flex;align-items:flex-end;height:20px`, "tall bar"},
 		"wrong bar":    {lidPage, `height:80%`, `height:30%`, "as tall as its share"},
 		"no price":     {lidPage, `Price: `, `Other: `, "gives its prices"},
-		"loud title":   {"", `.card strong{font-size:15px`, `.card strong{font-size:20px`, "does not drown its description"},
+		"loud title":   {"", `.card strong{font-size:var(--s)`, `.card strong{font-size:20px`, "does not drown its description"},
 		"overlap":      {"", `px;top:`, `px;left:0px;top:`, "do not overlap"},
 		"capped page":  {"", `main{padding`, `main{max-width:1520px;padding`, "full width of the window"},
 		"capped board": {lidPage, `main{padding`, `main{max-width:1520px;padding`, "full width of the window"},
-		"side gaps":    {"", `margin:0 -28px`, `margin:0`, "one edge of the window to the other"},
+		"side gaps":    {"", `margin:0 -28px`, noSpace, "one edge of the window to the other"},
 		"off centre":   {"", `if (map) { centre();`, `if (map) { map.style.marginLeft = 0;`, "starts in the middle"},
 		"no mini map":  {"", `mini.hidden = seen.all || seen.none;`, `mini.hidden = true;`, "a mini map shows"},
 		"stuck mini":   {"", `scrollBy({ top: at.top + `, `scrollBy({ top: 0 * `, "moves to the board you point at"},
@@ -309,6 +337,18 @@ func TestPageRulesCanFail(t *testing.T) {
 		"none to beat": {lidPage, `<span class="tag">The one to beat</span>`, ``, "marks one version"},
 		"half shaded":  {lidPage, `<td class="beat">`, `<td>`, "shaded from top to bottom"},
 		"no shade":     {lidPage, `.beat{background:#f1eeff}`, ``, "stands out"},
+		"quiet answer": {lidPage, `.answer .verdict{font-size:var(--xxl,64px)`, `.answer .verdict{font-size:30px`, "twice the size of anything else"},
+		"flat answer":  {lidPage, `.answer .rest{font-size:var(--m,16px)`, `.answer .rest{font-size:20px`, "smaller than the one above"},
+		"loud heading": {lidPage, `.body h1{`, `.body h1{font-size:70px;`, "title is smaller than the answer"},
+		"all bold":     {lidPage, `.answer p{margin:0;font-weight:400}`, `.answer p{margin:0;font-weight:700}`, "not in heavy type"},
+		"quiet score":  {"", `.now .score strong{display:block;font-size:var(--xxl)`, `.now .score strong{display:block;font-size:20px`, "largest thing on its page"},
+		"sixth size":   {lidPage, `.asked{`, `.asked{font-size:18px;`, "at most five text sizes"},
+		"loud table":   {lidPage, `.file{display:block;`, `.file{display:block;font-weight:700;`, "only the results are bold"},
+		"packed table": {lidPage, `padding:24px 20px;`, `padding:8px 20px;`, "room between them"},
+		"setup first":  {lidPage, `<tbody class="ran">`, `<tbody class="ran" style="position:relative;top:-900px">`, "results before how each one ran"},
+		"crowded why":  {lidPage, `margin:0 0 72px`, noSpace, "says why it was run before its question"},
+		"crowded way":  {lidPage, `.topline:has(+.beside){margin-bottom:56px}`, ``, "the breadcrumb leaves room"},
+		"no air":       {lidPage, `margin:32px 0 56px`, noSpace, "sets the answer apart"},
 		"from nowhere": {lidPage, `5 fewer than version 2`, `5 fewer`, "names the version"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -329,8 +369,13 @@ func TestPageRulesCanFail(t *testing.T) {
 	}
 }
 
+// browsers limits how many copies of Chrome run at once, because some of them crash when dozens start together.
+var browsers = make(chan struct{}, 6)
+
 func draw(t *testing.T, chrome, url string) string {
 	t.Helper()
+	browsers <- struct{}{}
+	defer func() { <-browsers }()
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, chrome, "--headless=new", "--user-data-dir="+t.TempDir(), //nolint:gosec // The tester picks the browser.
