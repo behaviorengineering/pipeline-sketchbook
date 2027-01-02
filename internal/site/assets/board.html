@@ -1,6 +1,6 @@
 {{template "head" .Board.Title}}{{$m := .Mission}}{{$b := .Board}}
 <div class="topline">{{template "way" .Way}}</div>
-<div class="beside"><div class="body"><h1>{{$b.Title}}</h1>
+<div class="beside"><div class="body">{{template "because" .}}<h1>{{$b.Title}}</h1>
 {{if ne $b.Question $b.Title}}<p class="asked">{{$b.Question}}</p>{{end}}
 {{if not $b.Experiments}}<div class="answer"><p class="first">No experiment has run on this board yet.</p></div>{{else}}{{template "answer" .}}
 {{with .Setup}}<p class="aside">Tested on: {{.}}.</p>{{end}}{{with $b.PassMark}}<p class="aside">Pass mark: {{.Percent}}%, set by {{.SetBy}}.</p>{{end}}
@@ -9,15 +9,16 @@
 <thead><tr><th scope="col">Newest on the left</th>{{range .Columns}}<th scope="col" id="{{.ID}}"{{if .Beat}} class="beat"{{end}}>{{.Number}}. {{.Name}}<span class="date">{{when .Experiment}}</span>{{if .Beat}}<span class="tag">The one to beat</span>{{end}}</th>{{end}}</tr></thead>
 <tbody class="results">
 <tr><th scope="row">Changed from the one before</th>{{range .Columns}}<td{{if .Beat}} class="beat"{{end}}>{{.Change}}</td>{{end}}</tr>
+<tr><th scope="row">What we expected</th>{{range .Columns}}<td{{if .Beat}} class="beat"{{end}}>{{with .Hypothesis}}{{plain .}}{{else}}Nothing yet, this is the start{{end}}{{if eq .Written "after"}}<span class="decided">Written down after the test</span>{{end}}</td>{{end}}</tr>
 <tr class="group"><th scope="rowgroup">Results</th><td colspan="{{len .Columns}}"></td></tr>
 {{range .Rows}}<tr class="result"><th scope="row">{{.Measure.Hit}}</th>{{range .Cells}}<td{{if .Beat}} class="beat"{{end}}>{{if .Count}}<span class="bar" aria-hidden="true"><i style="height:{{.Count.Percent}}%"></i></span><strong>{{.Count.Got}} of {{.Count.Total}} <small>({{.Count.Percent}}%)</small></strong>{{with .Change}}{{if .Text}}<span class="move {{.Move}}">{{.Text}}</span>{{end}}{{end}}{{else}}Not measured{{end}}</td>{{end}}</tr>
-{{end}}<tr><th scope="row">What we learned</th>{{range .Columns}}<td{{if .Beat}} class="beat"{{end}}>{{.Learned}}{{with .Decision}} <span class="decided">Decided: {{.}}</span>{{end}}</td>{{end}}</tr></tbody>
+{{end}}<tr><th scope="row">What we learned</th>{{range .Columns}}<td{{if .Beat}} class="beat"{{end}}>{{plain .Learned}}{{with .Decision}} <span class="decided">Decided: {{plain .}}</span>{{end}}</td>{{end}}</tr></tbody>
 <tbody class="ran"><tr class="group"><th scope="rowgroup">How each one ran</th><td colspan="{{len .Columns}}"></td></tr>
 {{if not .Setup}}<tr><th scope="row">Tested on</th>{{range .Columns}}<td{{if .Beat}} class="beat"{{end}}>{{.Setup}}</td>{{end}}</tr>
 {{end}}{{$cols := .Columns}}{{range $k := $b.Conditions}}<tr><th scope="row">{{$k}}</th>{{range $cols}}<td{{if .Beat}} class="beat"{{end}}>{{index .Conditions $k}}</td>{{end}}</tr>
 {{end}}{{with $b.Price}}<tr><th scope="row">Price: {{.}}</th>{{range $cols}}<td{{if .Beat}} class="beat"{{end}}>{{.Price}}</td>{{end}}</tr>
 {{end}}<tr><th scope="row">Evidence</th>{{range .Columns}}<td{{if .Beat}} class="beat"{{end}}>{{range .Evidence}}<a class="file" href="evidence/{{$m.ID}}/{{.}}.txt">{{.}}</a>{{else}}Log only{{end}}</td>{{end}}</tr>
 </tbody></table></div>
-<h2>What this can't tell us</h2><ul>{{with $b.NoPrice}}<li>No price is shown: {{.}}</li>{{end}}{{range $b.Limits}}<li>{{.}}</li>{{end}}</ul>{{end}}
+<h2>What this can't tell us</h2><ul>{{with $b.NoPrice}}<li>No price is shown: {{rich .}}</li>{{end}}{{range $b.Limits}}<li>{{rich .}}</li>{{end}}</ul>{{end}}
 </div>{{template "near" .}}</div>
 {{template "foot"}}

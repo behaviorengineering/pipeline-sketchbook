@@ -20,6 +20,7 @@ import (
 
 const (
 	boards  = "testdata/kettle/boards"
+	noSpace = "margin:0"
 	lidPage = ".board.lid"
 )
 
@@ -62,13 +63,14 @@ func TestPagesSayWhatTheDataSays(t *testing.T) {
 	for path, wants := range map[string][]string{
 		"/":                      {"Boil water faster", "15 of 20"},
 		"/kettle.html":           {"The lid helps. Does size?", "Not started", ": 15 of 20", "<strong>Lid: A lid boils it faster</strong>"},
-		"/kettle.board.lid.html": {`<p class="verdict">Yes</p><p class="first">A lid helps.</p><p class="rest">It boiled fast`, "3 of 10 <small>(30%)</small>", "5 fewer than version 2", "5 points down from version 2", "4. Small again", `<th scope="row">Boils</th><td>20 in one day</td>`, "The one to beat", "Pass mark: 90%", "Decided: Keep the lid on", `<a class="up" href="kettle.html">`},
+		"/kettle.board.lid.html": {"<p>The kettle <b>takes too long to boil</b>, and", "A lid keeps the heat in.", "Written down after the test", `<p class="verdict">Yes</p><p class="first">A lid helps.</p><p class="rest">It boiled fast`, "3 of 10 <small>(30%)</small>", "5 fewer than version 2", "5 points down from version 2", "4. Small again", `<th scope="row">Boils</th><td>20 in one day</td>`, "The one to beat", "Pass mark: 90%", "Decided: Keep the lid on", `<a class="up" href="kettle.html">`},
 		"/kettle.board.size.html": {
+			"<b>Why we ran this</b><p>The lid helps.</p>",
 			`<li><a href="kettle.board.lid.html">Lid</a></li><li aria-current="page">Size</li>`,
 			`<a class="up" href="kettle.board.lid.html">`, `<span aria-current="page">Size</span>`, `<a href="kettle.board.mug.html">Mug</a>`,
 		},
 		"/kettle.board.mug.html": {
-			`<p class="first">A mug stays hot.</p><p class="rest">It was hot`, "<td>8 of 10</td>", "default-src 'none'", `<a class="up" href="kettle.board.lid.html">`,
+			`<p class="first">A mug stays hot.</p><p class="rest">It was hot`, "<td>8 of 10</td>", "<b>Why we ran this</b><p>The water boils.</p></div><h1>", "default-src 'none'", `<a class="up" href="kettle.board.lid.html">`,
 			`<span aria-current="page">Mug</span>`, `href="evidence/kettle/evidence/lid.md.txt"`,
 		},
 		"/kettle.timeline.html": {"Tried a bigger kettle", "Lid: Lid on"},
@@ -244,12 +246,15 @@ func TestOneAnswerOnABoard(t *testing.T) {
 		t.Fatal(err)
 	}
 	own := strings.Replace(string(page), "</h1>", `</h1><div id="answer"><b>Yes</b></div>`, 1)
+	own = strings.Replace(own, "<h1>", `<div id="background">Tea went cold.</div><h1>`, 1)
 	if err := os.WriteFile(table, []byte(own), 0o600); err != nil { //nolint:gosec // A copy in the test's own folder.
 		t.Fatal(err)
 	}
 	srv := start(t, filepath.Join(dir, "boards"))
 	if _, body := get(t, srv.URL+"/kettle.board.mug.html", ""); !strings.Contains(body, `<b>Yes</b>`) || strings.Contains(body, "A mug stays hot.") {
 		t.Error("the board should show the benchmark page's answer, and not its own as well")
+	} else if strings.Index(body, `class="way"`) > strings.Index(body, "Tea went cold.") {
+		t.Error("the way back should come before why the test was run")
 	}
 }
 
@@ -316,7 +321,7 @@ func TestPageRulesCanFail(t *testing.T) {
 		"overlap":      {"", `px;top:`, `px;left:0px;top:`, "do not overlap"},
 		"capped page":  {"", `main{padding`, `main{max-width:1520px;padding`, "full width of the window"},
 		"capped board": {lidPage, `main{padding`, `main{max-width:1520px;padding`, "full width of the window"},
-		"side gaps":    {"", `margin:0 -28px`, `margin:0`, "one edge of the window to the other"},
+		"side gaps":    {"", `margin:0 -28px`, noSpace, "one edge of the window to the other"},
 		"off centre":   {"", `if (map) { centre();`, `if (map) { map.style.marginLeft = 0;`, "starts in the middle"},
 		"no mini map":  {"", `mini.hidden = seen.all || seen.none;`, `mini.hidden = true;`, "a mini map shows"},
 		"stuck mini":   {"", `scrollBy({ top: at.top + `, `scrollBy({ top: 0 * `, "moves to the board you point at"},
@@ -339,7 +344,8 @@ func TestPageRulesCanFail(t *testing.T) {
 		"loud table":   {lidPage, `.file{display:block;`, `.file{display:block;font-weight:700;`, "only the results are bold"},
 		"packed table": {lidPage, `padding:24px 20px;`, `padding:8px 20px;`, "room between them"},
 		"setup first":  {lidPage, `<tbody class="ran">`, `<tbody class="ran" style="position:relative;top:-900px">`, "results before how each one ran"},
-		"no air":       {lidPage, `margin:32px 0 56px`, `margin:0`, "sets the answer apart"},
+		"crowded why":  {lidPage, `margin:16px 0 48px`, noSpace, "says why it was run before its question"},
+		"no air":       {lidPage, `margin:32px 0 56px`, noSpace, "sets the answer apart"},
 		"from nowhere": {lidPage, `5 fewer than version 2`, `5 fewer`, "names the version"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -360,8 +366,13 @@ func TestPageRulesCanFail(t *testing.T) {
 	}
 }
 
+// browsers limits how many copies of Chrome run at once, because some of them crash when dozens start together.
+var browsers = make(chan struct{}, 6)
+
 func draw(t *testing.T, chrome, url string) string {
 	t.Helper()
+	browsers <- struct{}{}
+	defer func() { <-browsers }()
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, chrome, "--headless=new", "--user-data-dir="+t.TempDir(), //nolint:gosec // The tester picks the browser.

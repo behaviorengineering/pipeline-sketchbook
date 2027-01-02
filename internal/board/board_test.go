@@ -65,6 +65,60 @@ func TestChangesCompareOnlyTheSameTest(t *testing.T) {
 	}
 }
 
+// TestCheckedWording holds the writing rules that code can check, on a board that keeps them and on one that breaks each.
+func TestCheckedWording(t *testing.T) {
+	m, err := board.Load(kettle + "/boards")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := m.Wording(); len(got) > 0 {
+		t.Errorf("the made-up mission breaks its own rules: %q", got)
+	}
+	const lesson = "A lid helps. It boiled fast **8 times in 10** with the lid on, and 3 in 10 without."
+	for name, c := range map[string]struct{ from, to, want string }{
+		"nothing in bold":   {"**8 times in 10**", "8 times in 10", "lesson has 0 phrases in **bold**"},
+		"a bold sentence":   {"It boiled fast **8 times in 10** with", "**It boiled fast 8 times in 10.** With", "a whole sentence in bold"},
+		"an em dash":        {"and 3 in 10 without", "\u2014 3 in 10 without", "em dash"},
+		"a filler word":     {"A lid helps.", "A robust lid helps.", `says "robust"`},
+		"a long sentence":   {"and 3 in 10 without", "and 3 in 10 without it" + strings.Repeat(" and more", 10), "a sentence of"},
+		"said twice":        {"[Timed by hand.]", "[It boiled fast 8 times in 10 with the lid on.]", "limit 1 says again what lesson says"},
+		"the lesson's twin": {"because: The kettle **takes too long to boil**, and we had been boiling it with the lid off.", "because: " + lesson, "lesson says again what because says"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			m, err := board.Load(copyKettle(t, lid, c.from, c.to))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := strings.Join(m.Wording(), "\n"); !strings.Contains(got, c.want) {
+				t.Errorf("got %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+// TestWhyRunLeavesTheQuestionOut holds the page to asking its question once.
+func TestWhyRunLeavesTheQuestionOut(t *testing.T) {
+	m, err := board.Load(kettle + "/boards")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[string]string{
+		"lid":    "The kettle **takes too long to boil**, and we had been boiling it with the lid off.",
+		"size":   "The lid helps.",
+		"colour": "Next in line.",
+	} {
+		if got := m.WhyRun(m.Board(id)); got != want {
+			t.Errorf("%s: got %q, want %q", id, got, want)
+		}
+	}
+}
+
+func TestBoldIsDrawnAndTheRestEscaped(t *testing.T) {
+	if got, want := string(board.Rich("A **<lid>** & more")), "A <b>&lt;lid&gt;</b> &amp; more"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
 func TestARepeatNamesTheVersionItRunsAgain(t *testing.T) {
 	m, err := board.Load(copyKettle(t, lid, "changed: Put the lid on.", "repeats: off"))
 	if err != nil {

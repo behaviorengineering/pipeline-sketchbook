@@ -4,6 +4,7 @@
 [aria-current]{font-weight:650}
 .near{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow-y:auto;margin-top:16px;padding-left:16px;border-left:1px solid var(--line);font-size:var(--s,14px);line-height:1.35}
 .near ul{list-style:none;margin:0;padding:0}.near li{margin-top:9px}.near li ul{padding-left:16px}.near .up{display:block;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.because{color:var(--soft);margin:16px 0 48px}.because>b{display:block;font-size:var(--s,14px);font-weight:600;color:var(--ink,#17202e);margin-bottom:4px}.because p{margin:0}
 .answer{max-width:none;margin:32px 0 56px}.answer p{margin:0;font-weight:400}.answer .first{font-size:var(--xl,28px);line-height:1.35}
 .answer .verdict{font-size:var(--xxl,64px);line-height:1.05;font-weight:700;letter-spacing:-.02em;color:#5b3df5;margin:0 0 20px}.answer .verdict+.first{font-size:var(--l,20px)}.answer .rest{font-size:var(--m,16px);line-height:1.5;color:var(--soft);margin-top:10px}
 @media(max-width:640px){.answer{margin:24px 0 40px}.answer .verdict{font-size:var(--xxl,48px)}}

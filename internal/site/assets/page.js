@@ -146,6 +146,8 @@ window.checkRules = () => {
   need(levels.every((s, i) => !i || s < levels[i - 1]), "each part of the answer is smaller than the one above it");
   const rest = all("main *").filter((el) => !el.closest(".verdict") && [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()));
   need(!size(".verdict") || rest.every((el) => parseFloat(getComputedStyle(el).fontSize) * 2 <= size(".verdict")), "the answer is at least twice the size of anything else");
+  const because = document.querySelector(".because");
+  need(!because || document.querySelector(".body h1").getBoundingClientRect().top - because.getBoundingClientRect().bottom >= 32, "a board says why it was run before its question, set apart from it");
   const sizes = new Set(all("main *").filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim())).map((el) => getComputedStyle(el).fontSize));
   need(sizes.size <= 5, `a page uses at most five text sizes: ${[...sizes].join(", ")}`);
   for (const el of all("main tbody td *")) need(getComputedStyle(el).fontWeight < 600 || el.matches(".result strong"), `in a table only the results are bold: ${el.textContent.slice(0, 40)}`);
@@ -154,6 +156,7 @@ window.checkRules = () => {
   need(!size(".body") || !size(".answer .first") || size(".body h1") < Math.max(...levels), "the title is smaller than the answer");
   need(!size(".now strong") || size(".now strong") > size("h1"), "a mission's score is the largest thing on its page");
   for (const el of all(".answer .first,.answer .rest,.asked,.goal,.lead")) need(getComputedStyle(el).fontWeight < 600, `a whole sentence is not in heavy type: ${el.textContent.slice(0, 40)}`);
+  for (const b of all("main p b:not(.v), main li b:not(.v)")) need(b.closest("#story") || (getComputedStyle(b).display === "inline" && getComputedStyle(b).fontSize === getComputedStyle(b.parentElement).fontSize && b.textContent !== b.parentElement.textContent), `bold marks an idea inside its sentence: ${b.textContent.slice(0, 40)}`);
   const said = document.querySelector(".body .answer"), shown = document.querySelector(".body .scroll");
   need(!said || !shown || shown.getBoundingClientRect().top - said.getBoundingClientRect().bottom >= 40, "white space sets the answer apart from the table");
   const heads = all("main thead th").slice(1), beats = heads.filter((h) => h.matches(".beat"));
